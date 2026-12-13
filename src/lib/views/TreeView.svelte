@@ -3,6 +3,8 @@
   import { onMount, untrack } from "svelte";
   import { writeText } from "@tauri-apps/plugin-clipboard-manager";
   import ImpactReport from "$lib/components/ImpactReport.svelte";
+  import { ImpactScan } from "$lib/tree/impact.svelte";
+  import { metricHeat, reportGroups, sortMetrics } from "$lib/tempest";
   import { engine, graphicsInfo, poolStatus, powerScanParallel, type JewelRadius, type MasteryEffect, type NodeCompare, type NodeOption, type NodeTattoos, type PowerStat, type ItemInfo, type SocketedJewel, type Tooltip, type TreePower, type WeaponSetMode } from "$lib/engine.svelte";
   import { build } from "$lib/state/build.svelte";
   import { moduleScope } from "$lib/state/module-scope.svelte";
@@ -257,6 +259,9 @@
   let reportAnoints = $state(false);
   let reportMode = $state<"normal" | "add" | "cut" | null>(null);
   const activeReport = $derived(reportMode === "cut" ? "cut" : build.sidebar?.metrics ? reportMode ?? "cut" : "normal");
+  let metricKey = $state("iceOnSlam");
+  const metricMode = $derived(!!build.sidebar?.metrics && activeReport !== "normal");
+  const reportMetric = $derived(sortMetrics.find((m) => m.key === metricKey) ?? sortMetrics[0]);
   let powerKey = "";
   let powerRerun = false;
 
@@ -280,6 +285,12 @@
   );
   const setCount = $derived(build.info?.points.weaponSetCount ?? 2);
   const wsMode = $derived<WeaponSetMode>(game.isPoe2 && ui.treeWeaponSet <= setCount ? ui.treeWeaponSet : 0);
+  const additions = new ImpactScan(() => powerOn && metricMode ? {
+    cut: false, depth: powerDepth, stat: null, weaponSet: wsMode, tempest: true, path: false, rev: build.rev,
+  } : null);
+  const treeHeat = $derived(!powerOn ? null : metricMode ? metricHeat(reportMetric, additions.rows) : power);
+  const scanning = $derived(metricMode ? additions.done < additions.total && !additions.error : powerBusy);
+  const progress = $derived(metricMode ? Math.floor(100 * additions.done / (additions.total || 1)) : powerProgress);
   const wsMax = $derived(build.info?.points.weaponSetMax ?? 0);
   const overrides = $derived(build.tree?.overrides ?? {});
   const coinNodes = $derived(model ? [...model.nodes.values()].filter((n) => n.coin && !n.hidden) : []);
@@ -644,7 +655,7 @@
     dep: Set<number>;
     match: Set<number>;
     cmp: Set<number> | null;
-    heat: TreePower | null;
+    heat: Pick<TreePower, "stat" | "nodes" | "max"> | null;
     radii: JewelRadius[];
     unalloc: number;
   }
@@ -679,7 +690,7 @@
       dep: hoverDep,
       match: matches,
       cmp: compareAlloc,
-      heat: powerOn && power !== null ? power : null,
+      heat: treeHeat,
       radii: jewelRadii,
       unalloc: powerOn ? 1 : UNALLOC_ALPHA[ui.treeUnalloc],
     };
@@ -2695,6 +2706,7 @@
     compareAlloc;
     ui.treeUnalloc;
     powerOn;
+    treeHeat;
     invalidate();
   });
 
@@ -2730,7 +2742,7 @@
     // Only the inputs are tracked; computePower's own state writes must not
     // re-trigger this effect.
     const key = `${powerStat}|${powerDepth}|${build.rev}`;
-    const on = powerOn;
+    const on = powerOn && !metricMode;
     untrack(() => {
       if (!on) {
         invalidate();
@@ -3039,11 +3051,23 @@
     </div>
     {#if powerOn}
       <div class="group">
-        <select class="select sm" value={powerStat ?? ""} onchange={(e) => (powerStat = (e.target as HTMLSelectElement).value || null)} title={m.tree_power_stat_title()}>
-          {#each powerStats as s}
-            <option value={s.stat ?? ""}>{s.label}</option>
-          {/each}
-        </select>
+        {#if metricMode}
+          <select class="select sm" aria-label="Rank by key metric" title="Key metric for the power report and tree highlights" bind:value={metricKey}>
+            {#each reportGroups as group}
+              <optgroup label={group.title}>
+                {#each group.rows as metric}
+                  <option value={metric.key}>{metric.label}</option>
+                {/each}
+              </optgroup>
+            {/each}
+          </select>
+        {:else}
+          <select class="select sm" value={powerStat ?? ""} onchange={(e) => (powerStat = (e.target as HTMLSelectElement).value || null)} title={m.tree_power_stat_title()}>
+            {#each powerStats as s}
+              <option value={s.stat ?? ""}>{s.label}</option>
+            {/each}
+          </select>
+        {/if}
         <select class="select sm depth" value={powerDepth ?? 0} onchange={(e) => { const v = Number((e.target as HTMLSelectElement).value); powerDepth = v || null; }} title={m.tree_power_depth_title()}>
           <option value={0}>{m.tree_depth_all()}</option>
           <option value={5}>≤ 5</option>
@@ -3051,7 +3075,9 @@
           <option value={15}>≤ 15</option>
         </select>
         <button class="btn sm" class:on={showReport} aria-pressed={showReport} onclick={() => (showReport = !showReport)}>{m.tree_report()}</button>
-        {#if powerBusy}
+        {#if metricMode}
+          <span class="dim num small">{additions.error || `${additions.done}/${additions.total}`}</span>
+        {:else if powerBusy}
           <span class="dim num small">{m.tree_power_scoring()}{powerProgress ? ` ${powerProgress}%` : ""}</span>
         {:else if powerNote}
           <span class="dim num small" title={m.tree_power_note_title()}>{powerNote}</span>
@@ -3102,11 +3128,11 @@
         <span class="num">{speedStep}/{SPEED_STEPS}</span>
         <div class="scan-track"><div class="scan-fill" style:width="{(speedStep / SPEED_STEPS) * 100}%"></div></div>
       </div>
-    {:else if powerOn && powerBusy}
+    {:else if powerOn && scanning}
       <div class="scanning" role="status">
         <span>{m.tree_scoring_nodes()}</span>
-        <span class="num">{powerProgress}%</span>
-        <div class="scan-track"><div class="scan-fill" class:idle={powerProgress === 0} style:width="{powerProgress || 100}%"></div></div>
+        <span class="num">{progress}%</span>
+        <div class="scan-track"><div class="scan-fill" class:idle={progress === 0} style:width="{progress || 100}%"></div></div>
       </div>
     {/if}
 
@@ -3143,11 +3169,11 @@
               <button class:on={activeReport === "add"} onclick={() => (reportMode = "add")}>Add</button>
             {/if}
             <button class:on={activeReport === "cut"} onclick={() => (reportMode = "cut")}>Cut</button>
-            <button class:on={activeReport === "normal"} onclick={() => (reportMode = "normal")}>{power?.label || "Standard"}</button>
+            <button class:on={activeReport === "normal"} onclick={() => (reportMode = "normal")}>{build.sidebar?.metrics ? "Standard" : power?.label || "Standard"}</button>
           </div>
         </div>
         {#if activeReport !== "normal"}
-          <ImpactReport tempest={!!build.sidebar?.metrics} cut={activeReport === "cut"} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
+          <ImpactReport metric={metricMode ? reportMetric : null} {additions} cut={activeReport === "cut"} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
             jump={jumpTo} preview={(row) => {
               rowPreview = row && build.sidebar?.metrics ? { delta: row.delta, cut: activeReport === "cut", name: row.name } : null;
               setHover(row ? model?.nodes.get(row.id) ?? null : null);

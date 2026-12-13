@@ -19,17 +19,15 @@ The **Ice Burst · hurl** and **Ice Burst · slam** entries are alternative pred
 - **Hurl** uses the throwing weapon and set I passives, with movement taken from Configuration.
 - **Slam** keeps the set I attack weapon, uses shared and set III passives, and assumes movement during a Stampede footstep. It excludes set I passives. It does not replace the weapon damage with the set III mace or import the shield's offensive modifiers. The final stationary impact may behave differently.
 
-The power report defaults to the slam estimate. Select the hurl estimate to compare how the alternative assumption changes passive rankings.
-
 ## Using the tree
 
 Hover a node to preview its individual effect. The active tree allocation mode determines which weapon sets a new node affects. For an existing node, its assignment determines which sets lose it.
 
-Enable **Power** and open **Report** on the tree. The shortcuts are **P**, then **R**.
+Enable **Power** and open **Report** on the tree. The shortcuts are **P**, then **R**. The dropdown beside the depth control defaults to **Ice Burst · slam**. Choose a Key Metric to rank both **Add** and **Cut**. The tree highlights unallocated nodes that improve the selected metric individually. Changing the metric reuses the same scan. **Standard** switches to PoB's original stats and rankings.
 
 - **Cut** ranks allocated nodes by the signed change on refund. Choose a metric to put the smallest loss first. **1 pt only** limits results to individual refunds. **Include dependents** measures the entire branch that comes off with the selected node.
 - **Add** ranks prospective nodes within the power scan depth. **Include path** includes the intervening allocations. The right column always gives the full path cost. Results fill in as the engine finishes each batch.
-- Hover an entry for the sidebar comparison. Click it to locate the node. Use the standard report tab for PoB's normal power rankings.
+- Hover an entry for the sidebar comparison. Click it to locate the node.
 
 A zero means no measured change for that metric. Myriad Flurry changes how many Tempests you can deploy. One with Winter changes freeze consumption. Neither needs to increase average damage per hit to be important. Check the build's uncounted modifiers before cutting a node. A weapon-specific refund only frees a shared point if it brings down the largest weapon set.
 

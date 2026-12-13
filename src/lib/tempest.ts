@@ -1,4 +1,4 @@
-import type { Metrics } from "./engine.svelte";
+import type { Metrics, TreePower } from "./engine.svelte";
 
 export type Metric = { key: string; label: string; unit?: string; digits?: number; lower?: boolean; hint?: string };
 export const groups: { title: string; rows: Metric[] }[] = [
@@ -24,8 +24,25 @@ export const groups: { title: string; rows: Metric[] }[] = [
   ] },
 ];
 export const metrics: Metric[] = groups.flatMap((g) => g.rows);
-export const sortMetrics = metrics.flatMap((m) => m.lower && !m.unit ? [m, { key: m.key + "Margin", label: m.label + " surplus" }]
-  : m.label.endsWith(" res") || m.key === "block" ? [m, { ...m, key: m.key + "Total", label: m.label + " total" }] : [m]);
+export const reportGroups = groups.map(({ title, rows }) => ({
+  title,
+  rows: rows.flatMap<Metric>((m) => m.lower && !m.unit ? [m, { key: m.key + "Margin", label: m.label + " surplus" }]
+    : m.label.endsWith(" res") || m.key === "block" ? [m, { ...m, key: m.key + "Total", label: m.label + " total" }] : [m]),
+}));
+export const sortMetrics = reportGroups.flatMap((group) => group.rows);
+
+export function metricHeat(metric: Metric, rows: { id: number; cost: number; delta: Metrics }[]): Pick<TreePower, "stat" | "nodes" | "max"> {
+  const nodes: TreePower["nodes"] = {};
+  let singleStat = 0;
+  for (const row of rows) {
+    const gain = (metric.lower ? -1 : 1) * change(metric, row.delta);
+    if (gain <= 0) continue;
+    nodes[row.id] = { s: gain, dist: row.cost, o: null, d: null, p: null };
+    singleStat = Math.max(singleStat, gain);
+  }
+  return { stat: metric.key, nodes, max: { singleStat, offence: 0, defence: 0, offencePerPoint: 0, defencePerPoint: 0 } };
+}
+
 export function display(m: Metric, value: number, signed = false): string {
   if (!Number.isFinite(value)) return "—";
   const digits = signed && Math.abs(value) < 1 ? Math.max(m.digits ?? 0, 3) : m.digits ?? 0;

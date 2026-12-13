@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { displayDelta, displayRelative, metrics } from "./tempest";
+import { displayDelta, displayRelative, groups, metricHeat, metrics, reportGroups, sortMetrics } from "./tempest";
 
 const slam = metrics.find((m) => m.key === "iceOnSlam")!;
 
@@ -23,4 +23,30 @@ test("relative changes use the current stat and the same point count as the amou
 test("other comparisons keep the total change", () => {
   assert.equal(displayDelta(slam, -51.79, 1), "-51.8");
   assert.equal(displayDelta(slam, 404.6), "+404.6");
+});
+
+test("the report offers every sidebar metric in its group, plus totals and surplus", () => {
+  const keys = new Set(sortMetrics.map((m) => m.key));
+  assert.equal(keys.size, sortMetrics.length);
+  for (const group of groups) {
+    const options = reportGroups.find((g) => g.title === group.title)!.rows;
+    for (const metric of group.rows) assert.ok(options.includes(metric));
+  }
+  for (const key of ["blockTotal", "ColdTotal", "DexMargin"]) assert.ok(keys.has(key));
+});
+
+test("changing the metric reuses node deltas and highlights only favourable changes", () => {
+  const rows = [
+    { id: 1, cost: 2, delta: { iceOnSlam: 45, cooldown: 0.04 } },
+    { id: 2, cost: 1, delta: { iceOnSlam: -55, cooldown: -0.1 } },
+    { id: 3, cost: 4, delta: { iceOnSlam: 60, cooldown: 0 } },
+  ];
+  const hits = metricHeat(slam, rows);
+  assert.deepEqual(Object.keys(hits.nodes), ["1", "3"]);
+  assert.equal(hits.max.singleStat, 60);
+  const cooldown = metricHeat(metrics.find((m) => m.key === "cooldown")!, rows);
+  assert.deepEqual(Object.keys(cooldown.nodes), ["2"]);
+  assert.equal(cooldown.nodes[2].s, 0.1);
+  assert.equal(cooldown.max.singleStat, 0.1);
+  assert.equal(rows[1].delta.cooldown, -0.1);
 });
