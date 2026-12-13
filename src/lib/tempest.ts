@@ -34,10 +34,20 @@ export function display(m: Metric, value: number, signed = false): string {
 }
 // Only the signed change is averaged. The resulting stat uses the full refund.
 export function displayDelta(m: Metric, delta: number, refundPoints = 1): string {
-  if (refundPoints <= 1) return display(m, delta, true);
+  // Distinguish percentage points from the relative change beside them.
+  const amount = m.unit === "%" ? { ...m, unit: " pp" } : m;
+  if (refundPoints <= 1) return display(amount, delta, true);
   const average = delta / refundPoints;
   const digits = Math.max(m.digits ?? 0, Math.abs(average) < 0.001 ? 6 : 1);
-  return display({ ...m, digits }, average, true) + "/pt";
+  return display({ ...amount, digits }, average, true) + "/pt";
+}
+export function displayRelative(delta: number, base: number | undefined, refundPoints = 1): string {
+  if (!base || !Number.isFinite(base)) return "—";
+  // A smaller attribute deficit is a gain, even when the starting margin is negative.
+  const pct = 100 * delta / Math.abs(base) / Math.max(1, refundPoints);
+  const digits = Math.abs(pct) < 0.01 ? 6 : 2;
+  return (pct > 0 ? "+" : "") + pct.toLocaleString("en-US", { maximumFractionDigits: digits })
+    + (refundPoints > 1 ? "%/pt" : "%");
 }
 export function change(m: Metric, delta?: Metrics): number {
   const v = delta?.[m.key] ?? 0;

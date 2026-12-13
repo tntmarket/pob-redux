@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Metrics } from "$lib/engine.svelte";
   import { build } from "$lib/state/build.svelte";
-  import { change, display, displayDelta, sortMetrics, tone } from "$lib/tempest";
+  import { change, display, displayDelta, displayRelative, sortMetrics, tone } from "$lib/tempest";
 
   let { delta, action, refundPoints }: { delta: Metrics; action: string; refundPoints?: number } = $props();
   const rows = $derived(sortMetrics.filter((m) => {
@@ -18,6 +18,7 @@
     {@const base = build.sidebar?.metrics?.[m.key]}
     <span>{m.label}</span>
     <span class="number" style:color={tone(m, d)}>{displayDelta(m, d, refundPoints)}</span>
+    <span class="number" style:color={tone(m, d)}>({displayRelative(d, base, refundPoints)})</span>
     <span class="number">{base != null ? "→ " + display(m, base + d) : ""}</span>
   {:else}
     <span class="unchanged">No change to key metrics</span>
@@ -27,8 +28,8 @@
 <style>
   .comparison {
     display: grid;
-    grid-template-columns: minmax(100px, 1fr) auto auto;
-    gap: 1px 10px;
+    grid-template-columns: minmax(90px, 1fr) auto auto auto;
+    gap: 1px 7px;
     margin: 5px 0;
     text-align: left;
     color: var(--fg-1);

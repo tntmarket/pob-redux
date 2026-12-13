@@ -1,6 +1,6 @@
 <script lang="ts">
   import { build } from "$lib/state/build.svelte";
-  import { change, display, groups, tone } from "$lib/tempest";
+  import { change, display, displayDelta, displayRelative, groups, tone } from "$lib/tempest";
   import type { Metrics } from "$lib/engine.svelte";
   import CardHead from "./CardHead.svelte";
 
@@ -26,7 +26,10 @@
         <div class="metric" title={(m.hint ?? m.label) + (m.key === "freeze" && values.shots ? " " + values.shots + " shots." : "")}>
           <span>{m.label}</span>
           {#if diff}
-            <span class="delta" style:color={tone(metric, diff)}>{display(metric, diff, true)}{!direct ? margin != null ? " spare" : " total" : ""}</span>
+            <span class="delta" style:color={tone(metric, diff)}>
+              <span>{displayDelta(metric, diff)}{!direct ? margin != null ? " spare" : " total" : ""}</span>
+              <span>({displayRelative(diff, values[metric.key])})</span>
+            </span>
           {/if}
           <span class="value">{display(m, values[m.key])}
             {#if margin != null}<span class="detail" class:low={margin < 0}>({display(m, margin, true)})</span>
@@ -45,5 +48,7 @@
   .metric > :first-child { flex: 1; }
   .value { font-weight: 550; white-space: nowrap; }
   .detail, .delta { color: var(--fg-3); font-size: var(--fs-xs); }
+  .delta { text-align: right; }
+  .delta > span { white-space: nowrap; }
   .detail.low { color: var(--bad); }
 </style>
