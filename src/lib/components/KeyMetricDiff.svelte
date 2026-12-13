@@ -3,7 +3,7 @@
   import { build } from "$lib/state/build.svelte";
   import { change, display, displayDelta, displayRelative, sortMetrics, tone } from "$lib/tempest";
 
-  let { delta, action, refundPoints }: { delta: Metrics; action: string; refundPoints?: number } = $props();
+  let { delta, action, points }: { delta: Metrics; action: string; points?: number } = $props();
   const rows = $derived(sortMetrics.filter((m) => {
     const d = change(m, delta);
     // Show overcap changes even when capped resistance/block stays fixed.
@@ -17,8 +17,8 @@
     {@const d = change(m, delta)}
     {@const base = build.sidebar?.metrics?.[m.key]}
     <span>{m.label}</span>
-    <span class="number" style:color={tone(m, d)}>{displayDelta(m, d, refundPoints)}</span>
-    <span class="number" style:color={tone(m, d)}>({displayRelative(d, base, refundPoints)})</span>
+    <span class="number" style:color={tone(m, d)}>{displayDelta(m, d, points)}</span>
+    <span class="number" style:color={tone(m, d)}>({displayRelative(d, base, points)})</span>
     <span class="number">{base != null ? "→ " + display(m, base + d) : ""}</span>
   {:else}
     <span class="unchanged">No change to key metrics</span>

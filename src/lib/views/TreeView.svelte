@@ -172,7 +172,12 @@
   $effect(() => {
     const diff = statDiff;
     build.metricPreview = rowPreview ?? (diff?.metrics && diff.id === hover?.id
-      ? { delta: diff.metrics, cut: diff.allocated || diff.granted, name: hover.name }
+      ? {
+          delta: diff.pathMetrics ?? diff.metrics,
+          points: diff.pathMetrics ? diff.pathCount : undefined,
+          cut: diff.allocated || diff.granted,
+          name: hover.name,
+        }
       : null);
     return () => { build.metricPreview = null; };
   });
@@ -3174,8 +3179,8 @@
         </div>
         {#if activeReport !== "normal"}
           <ImpactReport metric={metricMode ? reportMetric : null} {additions} cut={activeReport === "cut"} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
-            jump={jumpTo} preview={(row) => {
-              rowPreview = row && build.sidebar?.metrics ? { delta: row.delta, cut: activeReport === "cut", name: row.name } : null;
+            jump={jumpTo} preview={(row, points) => {
+              rowPreview = row && build.sidebar?.metrics ? { delta: row.delta, points, cut: activeReport === "cut", name: row.name } : null;
               setHover(row ? model?.nodes.get(row.id) ?? null : null);
             }} />
         {:else}

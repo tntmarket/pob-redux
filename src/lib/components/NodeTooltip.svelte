@@ -152,7 +152,7 @@
           <KeyMetricDiff
             delta={comparison.pathMetrics}
             action={(removing ? "Remove branch" : "Add path") + " · " + comparison.pathCount + " pt"}
-            refundPoints={removing ? comparison.pathCount : undefined}
+            points={comparison.pathCount}
           />
         {/if}
       {/if}

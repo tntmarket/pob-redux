@@ -6,7 +6,7 @@ Key Metrics replaces the sidebar skill picker when a build has an enabled Tempes
 
 Use **Ctrl+D** to toggle stat differences on the Items or Tree tab. The tooltip and sidebar show the signed amount and the percentage change relative to the magnitude of the current value. A dash means the starting value is zero or unavailable. For stats measured in percentages, the amount uses percentage points (`pp`). Going from 50% to 55% is +5 pp (+10%).
 
-For multi-point refunds, **Remove branch** shows both changes per point (`/pt`). The arrow shows the resulting value after removing the entire branch. **Add path** shows the total change for the path. The usual selected-skill comparison follows. Loose rings may have multiple replacement choices, displayed separately in the tooltip.
+When a hover highlights several nodes, **Add path** or **Remove branch** and the sidebar show the average change per point (`/pt`). A six-point path that adds 12% overall shows +2%/pt. The arrow shows the resulting value after the entire change. The **Add node** or **Remove node** row still isolates the hovered passive. The usual selected-skill comparison follows. Loose rings may have multiple replacement choices, displayed separately in the tooltip.
 
 Equipped items are compared in their actual slots. For a loose weapon with no destination selected, the default comparison uses set I for two-handed melee, set II for bows and quivers, and set III for one-handed melee and shields.
 
@@ -25,8 +25,8 @@ Hover a node to preview its individual effect. The active tree allocation mode d
 
 Enable **Power** and open **Report** on the tree. The shortcuts are **P**, then **R**. The dropdown beside the depth control defaults to **Ice Burst · slam**. Choose a Key Metric to rank both **Add** and **Cut**. The tree highlights unallocated nodes that improve the selected metric individually. Changing the metric reuses the same scan. **Standard** switches to PoB's original stats and rankings.
 
-- **Cut** ranks allocated nodes by the signed change on refund. Choose a metric to put the smallest loss first. **1 pt only** limits results to individual refunds. **Include dependents** measures the entire branch that comes off with the selected node.
-- **Add** ranks prospective nodes within the power scan depth. **Include path** includes the intervening allocations. The right column always gives the full path cost. Results fill in as the engine finishes each batch.
+- **Cut** ranks allocated nodes by the signed change on refund. Choose a metric to put the smallest loss first. **1 pt only** limits results to individual refunds. **Include dependents** ranks the full branch by average change per refunded point.
+- **Add** ranks prospective nodes within the power scan depth. **Include path** ranks by average change per point including all intervening allocations. The right column always gives the full path cost. Results fill in as the engine finishes each batch.
 - Hover an entry for the sidebar comparison. Click it to locate the node.
 
 A zero means no measured change for that metric. Myriad Flurry changes how many Tempests you can deploy. One with Winter changes freeze consumption. Neither needs to increase average damage per hit to be important. Check the build's uncounted modifiers before cutting a node. A weapon-specific refund only frees a shared point if it brings down the largest weapon set.

@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { displayDelta, displayRelative, groups, metricHeat, metrics, reportGroups, sortMetrics } from "./tempest";
+import { displayDelta, displayRelative, groups, metricHeat, metrics, perPoint, reportGroups, sortMetrics } from "./tempest";
 
 const slam = metrics.find((m) => m.key === "iceOnSlam")!;
+
+test("a six-node allocation uses the full path gain and the original baseline", () => {
+  const delta = 34.349364;
+  assert.equal(displayDelta(slam, delta, 6), "+5.7/pt");
+  assert.equal(displayRelative(delta, 2836.10754, 6), "+0.2%/pt");
+  assert.equal(displayRelative(120, 1000, 6), "+2%/pt");
+  assert.ok(perPoint(delta, 6) < perPoint(20, 2));
+  assert.equal(perPoint(20, 0), 20);
+});
 
 test("Remove branch averages the full signed change before rounding", () => {
   assert.equal(displayDelta(slam, -404.6, 5), "-80.9/pt");

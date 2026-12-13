@@ -49,22 +49,25 @@ export function display(m: Metric, value: number, signed = false): string {
   const prefix = signed && value > 0 ? "+" : "";
   return prefix + value.toLocaleString("en-US", { maximumFractionDigits: digits }) + (m.unit ?? "");
 }
-// Only the signed change is averaged. The resulting stat uses the full refund.
-export function displayDelta(m: Metric, delta: number, refundPoints = 1): string {
+export function perPoint(delta: number, points = 1): number {
+  return delta / Math.max(1, points);
+}
+// Only the signed change is averaged. The resulting stat uses the full path change.
+export function displayDelta(m: Metric, delta: number, points = 1): string {
   // Distinguish percentage points from the relative change beside them.
   const amount = m.unit === "%" ? { ...m, unit: " pp" } : m;
-  if (refundPoints <= 1) return display(amount, delta, true);
-  const average = delta / refundPoints;
+  if (points <= 1) return display(amount, delta, true);
+  const average = perPoint(delta, points);
   const digits = Math.max(m.digits ?? 0, Math.abs(average) < 0.001 ? 6 : 1);
   return display({ ...amount, digits }, average, true) + "/pt";
 }
-export function displayRelative(delta: number, base: number | undefined, refundPoints = 1): string {
+export function displayRelative(delta: number, base: number | undefined, points = 1): string {
   if (!base || !Number.isFinite(base)) return "—";
   // A smaller attribute deficit is a gain, even when the starting margin is negative.
-  const pct = 100 * delta / Math.abs(base) / Math.max(1, refundPoints);
+  const pct = 100 * perPoint(delta, points) / Math.abs(base);
   const digits = Math.abs(pct) < 0.01 ? 6 : 2;
   return (pct > 0 ? "+" : "") + pct.toLocaleString("en-US", { maximumFractionDigits: digits })
-    + (refundPoints > 1 ? "%/pt" : "%");
+    + (points > 1 ? "%/pt" : "%");
 }
 export function change(m: Metric, delta?: Metrics): number {
   const v = delta?.[m.key] ?? 0;

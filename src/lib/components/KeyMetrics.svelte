@@ -11,7 +11,7 @@
 
 <CardHead {open} title="Fixed weapon roles and combat phases. Offence below follows PoB's selected skill and global configuration." onclick={() => (open = !open)}>
   {#snippet name()}Key Metrics{/snippet}
-  {#snippet extra()}{preview ? (preview.cut == null ? "" : preview.cut ? "Cut " : "Add ") + preview.name : ""}{/snippet}
+  {#snippet extra()}{preview ? (preview.cut == null ? "" : preview.cut ? "Cut " : "Add ") + (preview.points && preview.points > 1 ? preview.points + " pt · " : "") + preview.name : ""}{/snippet}
 </CardHead>
 {#if open}
   <div class="metrics">
@@ -27,8 +27,8 @@
           <span>{m.label}</span>
           {#if diff}
             <span class="delta" style:color={tone(metric, diff)}>
-              <span>{displayDelta(metric, diff)}{!direct ? margin != null ? " spare" : " total" : ""}</span>
-              <span>({displayRelative(diff, values[metric.key])})</span>
+              <span>{displayDelta(metric, diff, preview?.points)}{!direct ? margin != null ? " spare" : " total" : ""}</span>
+              <span>({displayRelative(diff, values[metric.key], preview?.points)})</span>
             </span>
           {/if}
           <span class="value">{display(m, values[m.key])}
