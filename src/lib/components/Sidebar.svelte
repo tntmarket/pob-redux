@@ -7,6 +7,7 @@
   import CardHead from "./CardHead.svelte";
   import PobText from "./PobText.svelte";
   import MoreMenu, { type MenuItem } from "./MoreMenu.svelte";
+  import KeyMetrics from "./KeyMetrics.svelte";
   import SkillSwitcher from "./SkillSwitcher.svelte";
   import { engine } from "$lib/engine.svelte";
   import { build } from "$lib/state/build.svelte";
@@ -234,12 +235,17 @@
         {/if}
       {/if}
     </section>
-    <div class="charwrap">
-      <SkillSwitcher />
-    </div>
+    {#if !side?.metrics}
+      <div class="charwrap">
+        <SkillSwitcher />
+      </div>
+    {/if}
 
     <div class="stats scroll-hint" {@attach scrollHint} class:busy={build.busy > 0} class:sorting={sorting !== null} bind:this={statsEl}>
       {#if side}
+        {#if side.metrics}
+          <section class="scard"><KeyMetrics values={side.metrics} /></section>
+        {/if}
         {#each infoSections as sec (sec.key)}
           <section class="scard"><SidebarCardBody kind="stats" {sec} {bd} /></section>
         {/each}

@@ -56,14 +56,15 @@
 
   let slotsResp = $state<SlotsResponse | null>(null);
   let items = $state<ItemInfo[]>([]);
-  async function swapWeaponSet(set: 1 | 2) {
+  async function swapWeaponSet(set: 1 | 2 | 3) {
     const prev = slotsResp;
     if (prev) {
       slotsResp = {
         ...prev,
+        weaponSet: set,
         useSecondWeaponSet: set === 2,
         slots: prev.slots.map((s) =>
-          s.weaponSet === 1 || s.weaponSet === 2 ? { ...s, shown: s.weaponSet === set, inactive: s.weaponSet !== set } : s,
+          s.weaponSet ? { ...s, shown: s.weaponSet === set, inactive: s.weaponSet !== set } : s,
         ),
       };
     }
@@ -660,8 +661,8 @@
     showTip(e, `i${id}`, () => engine.itemTooltip({ itemId: id }));
   }
 
-  function craftTip(anchor: HTMLElement, baseName: string) {
-    const craft = { type: craftType, baseName, rarity: craftRarity, title: craftTitle };
+  function craftTip(anchor: HTMLElement, baseName: string, type = craftType) {
+    const craft = { type, baseName, rarity: craftRarity, title: craftTitle };
     const slotName = craftSlot ?? undefined;
     showTip(anchor, `c${craftType}:${baseName}:${craftRarity}:${craftTitle}:${slotName ?? ""}`, () => engine.itemTooltip({ craft, slotName }));
   }
@@ -994,8 +995,11 @@
     <MoreMenu label={m.set_menu()} items={setMenu} />
     <span class="vr"></span>
     <div class="wset" role="group" aria-label={m.items_weapon_set()} title={m.items_weapon_set()}>
-      <button class="btn sm" class:on={!slotsResp?.useSecondWeaponSet} disabled={build.busy > 0} onclick={() => slotsResp?.useSecondWeaponSet && swapWeaponSet(1)}><span class="set1">I</span></button>
+      <button class="btn sm" class:on={slotsResp?.weaponSet === 1} disabled={build.busy > 0} onclick={() => slotsResp?.weaponSet !== 1 && swapWeaponSet(1)}><span class="set1">I</span></button>
       <button class="btn sm" class:on={slotsResp?.useSecondWeaponSet} disabled={build.busy > 0} onclick={() => !slotsResp?.useSecondWeaponSet && swapWeaponSet(2)}><span class="set2">II</span></button>
+      {#if slotsResp?.weaponSetCount === 3}
+        <button class="btn sm" class:on={slotsResp.weaponSet === 3} disabled={build.busy > 0} onclick={() => slotsResp?.weaponSet !== 3 && swapWeaponSet(3)}>III</button>
+      {/if}
     </div>
     <span class="vr"></span>
     <button class="btn sm" onclick={() => openCraft()}>{m.items_craft()}</button>
@@ -1087,7 +1091,7 @@
       <div class="scroll scroll-hint" {@attach scrollHint} {@attach keepScroll("items:equipment")}>
         <EquipmentGrid slots={characterSlots} {items} game={game.current} groups={build.skills?.socketGroups ?? []} selectedItem={shownItem}
           framed
-          weaponSet={slotsResp?.useSecondWeaponSet ? 2 : 1}
+          weaponSet={slotsResp?.weaponSet ?? 1} weaponSetCount={slotsResp?.weaponSetCount}
           weaponSetDisabled={build.busy > 0}
           onweaponset={swapWeaponSet}
           targetSlot={preview ? previewSlot : selectedItem == null ? dbSlot : null}
@@ -1323,15 +1327,21 @@
           <div class="crow">
             <span class="clabel">{m.items_base()}</span>
             <SearchSelect
-              value={craftBase}
-              options={(craftData?.bases[craftType] ?? []).map((b) => ({
-                value: b.name,
-                label: gameLocale.base(b.name),
-                search: b.name,
-              }))}
+              value={craftType + "|" + craftBase}
+              options={[craftType, ...(craftData?.types ?? []).filter((type) => type !== craftType)].flatMap((type) =>
+                (craftData?.bases[type] ?? []).map((b) => ({
+                  value: type + "|" + b.name,
+                  label: gameLocale.base(b.name),
+                  search: b.name + " " + type,
+                })),
+              )}
               label={m.items_base()}
-              onchange={(b) => (craftBase = b)}
-              onhover={(b, anchor) => (anchor && b ? craftTip(anchor, b) : hideTip())}
+              onchange={(choice) => { [craftType, craftBase] = choice.split("|"); }}
+              onhover={(choice, anchor) => {
+                if (!choice || !anchor) return hideTip();
+                const [type, name] = choice.split("|");
+                craftTip(anchor, name, type);
+              }}
             />
           </div>
           <div class="crow">

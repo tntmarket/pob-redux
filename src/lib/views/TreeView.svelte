@@ -2,6 +2,7 @@
   import { scrollHint } from "$lib/scroll-hint";
   import { onMount, untrack } from "svelte";
   import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+  import ImpactReport from "$lib/components/ImpactReport.svelte";
   import { engine, graphicsInfo, poolStatus, powerScanParallel, type JewelRadius, type MasteryEffect, type NodeCompare, type NodeOption, type NodeTattoos, type PowerStat, type ItemInfo, type SocketedJewel, type Tooltip, type TreePower, type WeaponSetMode } from "$lib/engine.svelte";
   import { build } from "$lib/state/build.svelte";
   import { moduleScope } from "$lib/state/module-scope.svelte";
@@ -126,6 +127,7 @@
   // hovered node does to the sidebar stats. Each one costs a recalculation,
   // so it waits for the pointer to settle and keeps what it has computed.
   let statDiff = $state<NodeCompare | null>(null);
+  let rowPreview = $state.raw<typeof build.metricPreview>(null);
   const statDiffCache = new Map<string, NodeCompare>();
   let statDiffRev = -1;
   $effect(() => {
@@ -133,7 +135,7 @@
     const rev = build.rev;
     const ws = wsMode;
     const path = shiftDown && trace.length ? trace.slice() : null;
-    if (!ui.treeStatDiff || !h) {
+    if ((!ui.treeStatDiff && !build.sidebar?.metrics) || !h) {
       statDiff = null;
       return;
     }
@@ -164,6 +166,13 @@
       live = false;
       clearTimeout(timer);
     };
+  });
+  $effect(() => {
+    const diff = statDiff;
+    build.metricPreview = rowPreview ?? (diff?.metrics && diff.id === hover?.id
+      ? { delta: diff.metrics, cut: diff.allocated || diff.granted, name: hover.name }
+      : null);
+    return () => { build.metricPreview = null; };
   });
   // Measured after every content change, so the intrinsic-sized tip stays inside the view.
   $effect(() => {
@@ -246,6 +255,8 @@
   let showReport = $state(false);
   let reportSort = $state<"point" | "node">("point");
   let reportAnoints = $state(false);
+  let reportMode = $state<"normal" | "add" | "cut" | null>(null);
+  const activeReport = $derived(reportMode === "cut" ? "cut" : build.sidebar?.metrics ? reportMode ?? "cut" : "normal");
   let powerKey = "";
   let powerRerun = false;
 
@@ -265,9 +276,10 @@
     return () => (live = false);
   });
   const weaponSets = $derived(
-    new Map<number, number>([...(build.tree?.weaponSet1Nodes ?? []).map((id) => [id, 1] as const), ...(build.tree?.weaponSet2Nodes ?? []).map((id) => [id, 2] as const)]),
+    new Map<number, number>([...(build.tree?.weaponSet1Nodes ?? []).map((id) => [id, 1] as const), ...(build.tree?.weaponSet2Nodes ?? []).map((id) => [id, 2] as const), ...(build.tree?.weaponSet3Nodes ?? []).map((id) => [id, 3] as const)]),
   );
-  const wsMode = $derived<WeaponSetMode>(game.isPoe2 ? ui.treeWeaponSet : 0);
+  const setCount = $derived(build.info?.points.weaponSetCount ?? 2);
+  const wsMode = $derived<WeaponSetMode>(game.isPoe2 && ui.treeWeaponSet <= setCount ? ui.treeWeaponSet : 0);
   const wsMax = $derived(build.info?.points.weaponSetMax ?? 0);
   const overrides = $derived(build.tree?.overrides ?? {});
   const coinNodes = $derived(model ? [...model.nodes.values()].filter((n) => n.coin && !n.hidden) : []);
@@ -545,11 +557,11 @@
     if (promoted(a, S) && promoted(b, S)) return "Intermediate";
     if (aa && ab && (sa === 0 || sb === 0 || sa === sb)) {
       const set = a.asc ? 0 : sa || sb;
-      return set === 1 ? "Set1" : set === 2 ? "Set2" : "Active";
+      return set === 1 ? "Set1" : set === 2 ? "Set2" : set === 3 ? "Set3" : "Active";
     }
     if (S.path.size) {
       const q = (n: TNode, s: number) => n.id === S.hover?.id || S.path.has(n.id) || (S.alloc.has(n.id) && (s === 0 || s === S.mode));
-      if (q(a, sa) && q(b, sb)) return a.asc || S.mode === 0 ? "Intermediate" : S.mode === 1 ? "Set1Path" : "Set2Path";
+      if (q(a, sa) && q(b, sb)) return a.asc || S.mode === 0 ? "Intermediate" : S.mode === 1 ? "Set1Path" : S.mode === 2 ? "Set2Path" : "Set3Path";
     }
     return "Normal";
   }
@@ -1397,7 +1409,7 @@
     return age < end;
   }
 
-  const EDGE_ORDER = ["Normal", "Intermediate", "Set1Path", "Set2Path", "Active", "Set1", "Set2", "CompareGain", "CompareLoss", "Depend"] as const;
+  const EDGE_ORDER = ["Normal", "Intermediate", "Set1Path", "Set2Path", "Set3Path", "Active", "Set1", "Set2", "Set3", "CompareGain", "CompareLoss", "Depend"] as const;
   const EDGE_INDEX = Object.fromEntries(EDGE_ORDER.map((s, i) => [s, i])) as Record<LineState, number>;
   const edgeBuckets: TEdge[][] = Array.from({ length: EDGE_ORDER.length * 2 }, () => [] as TEdge[]);
   const fadedEdgeBuckets: TEdge[][] = Array.from({ length: EDGE_ORDER.length * 2 }, () => [] as TEdge[]);
@@ -1408,7 +1420,7 @@
   const ICON_PX = 2;
   // The average colour of PoB's frame art at a couple of pixels across, by
   // state and by node size, so a dot reads the same as the art it replaces.
-  const DOT_FILL = ["#caa371", "#806650", "#454139", "#bc9b64", "#a0754d", "#716248", "#af000f", "#28a335"];
+  const DOT_FILL = ["#caa371", "#806650", "#454139", "#bc9b64", "#a0754d", "#716248", "#af000f", "#28a335", "#568dff"];
   const dots: number[][] = [...DOT_FILL, ...DOT_FILL].map(() => []);
   function dotBucket(n: TNode, st: "alloc" | "path" | "unalloc", tint = 0): number {
     if (tint) return 5 + tint;
@@ -2241,7 +2253,7 @@
     e.preventDefault();
     if (speedStep) return;
     if (e.altKey && game.isPoe2) {
-      if (e.deltaY) setWeaponSet(Math.max(0, Math.min(2, wsMode + (e.deltaY < 0 ? 1 : -1))) as WeaponSetMode);
+      if (e.deltaY) setWeaponSet(Math.max(0, Math.min(setCount, wsMode + (e.deltaY < 0 ? 1 : -1))) as WeaponSetMode);
       return;
     }
     const rect = canvas!.getBoundingClientRect();
@@ -2957,6 +2969,11 @@
         <button class="s2" class:on={wsMode === 2} aria-label={m.tree_set_2()} onclick={() => setWeaponSet(2)}>
           <span class="rn set2">II</span><span class="num" class:over={(build.tree?.weaponSet2PointsUsed ?? 0) > wsMax}>{build.tree?.weaponSet2PointsUsed ?? 0}/{wsMax}</span>
         </button>
+        {#if setCount === 3}
+          <button class="s3" class:on={wsMode === 3} aria-label="Weapon set III" onclick={() => setWeaponSet(3)}>
+          <span class="rn set3">III</span><span class="num" class:over={(build.tree?.weaponSet3PointsUsed ?? 0) > wsMax}>{build.tree?.weaponSet3PointsUsed ?? 0}/{wsMax}</span>
+        </button>
+        {/if}
       </div>
     {/if}
     {#if build.info}
@@ -3076,7 +3093,7 @@
   
   
     {#if wsMode > 0}
-      <div class="wsbadge" class:set2={wsMode === 2}>{m.tree_weapon_set_badge({ set: wsMode === 1 ? "I" : "II" })}</div>
+      <div class="wsbadge" class:set2={wsMode === 2} class:set3={wsMode === 3}>{m.tree_weapon_set_badge({ set: "I".repeat(wsMode) })}</div>
     {/if}
 
     {#if speedStep}
@@ -3121,8 +3138,21 @@
       <aside class="report">
         <div class="report-head">
           <span class="label">{m.tree_power_report()}</span>
-          <span class="dim small">{power?.label ?? ""}</span>
+          <div class="seg">
+            {#if build.sidebar?.metrics}
+              <button class:on={activeReport === "add"} onclick={() => (reportMode = "add")}>Add</button>
+            {/if}
+            <button class:on={activeReport === "cut"} onclick={() => (reportMode = "cut")}>Cut</button>
+            <button class:on={activeReport === "normal"} onclick={() => (reportMode = "normal")}>{power?.label || "Standard"}</button>
+          </div>
         </div>
+        {#if activeReport !== "normal"}
+          <ImpactReport tempest={!!build.sidebar?.metrics} cut={activeReport === "cut"} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
+            jump={jumpTo} preview={(row) => {
+              rowPreview = row && build.sidebar?.metrics ? { delta: row.delta, cut: activeReport === "cut", name: row.name } : null;
+              setHover(row ? model?.nodes.get(row.id) ?? null : null);
+            }} />
+        {:else}
         <div class="report-tools">
           <div class="seg" role="radiogroup" aria-label={m.tree_report_sort()}>
             <button role="radio" aria-checked={reportSort === "point"} class:on={reportSort === "point"} onclick={() => (reportSort = "point")}>{m.tree_col_per_point()}</button>
@@ -3150,6 +3180,7 @@
             <div class="dim small pad">{powerBusy ? m.tree_scoring_nodes() : reportAnoints ? m.tree_no_anoint_improves() : m.tree_no_node_improves()}</div>
           {/if}
         </div>
+        {/if}
       </aside>
     {/if}
   
@@ -3310,7 +3341,7 @@
           {#if node.coin}
             <span>{coinLit.has(node.id) ? m.tree_coin_hint() : m.tree_coin_locked()}</span>
           {:else if set}
-            <span style:color={set === 1 ? "var(--bad)" : "var(--ok)"}>{m.tree_in_weapon_set({ set: set === 1 ? "I" : "II" })}</span>
+            <span style:color={SET_TINT[set]}>{m.tree_in_weapon_set({ set: "I".repeat(set) })}</span>
           {:else if !allocated.has(node.id) && hoverCost != null}
             <span>{m.tree_point_cost({ count: hoverCost })}</span>
           {:else if node.isVariant}
@@ -3492,6 +3523,9 @@
   .seg button.s1.on {
     background: color-mix(in oklab, var(--bad) 22%, var(--bg-1));
   }
+  .seg button.s3.on { background: color-mix(in oklab, #78adff 22%, var(--bg-1)); }
+  .set3 { color: #78adff; }
+  .wsbadge.set3 { border-color: #568dff; }
   .seg button.s2.on {
     background: color-mix(in oklab, var(--ok) 22%, var(--bg-1));
   }

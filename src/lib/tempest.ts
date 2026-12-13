@@ -1,0 +1,40 @@
+import type { Metrics } from "./engine.svelte";
+
+export type Metric = { key: string; label: string; unit?: string; digits?: number; lower?: boolean; hint?: string };
+export const groups: { title: string; rows: Metric[] }[] = [
+  { title: "I · Hurl", rows: [
+    { key: "ice", label: "Ice Burst avg. hit", digits: 1, hint: "Average per burst on Unstable Ground, without the mark buff." },
+    { key: "cooldown", label: "Tempest cooldown", unit: "s", digits: 3, lower: true },
+  ] },
+  { title: "III · Stampede", rows: [
+    { key: "speed", label: "Movement speed", unit: "%" },
+    { key: "radius", label: "Burst radius", unit: " m", digits: 1, hint: "Ice Burst area with the mace and shield equipped." },
+  ] },
+  { title: "II · Bow", rows: [
+    { key: "snipe", label: "Snipe avg. hit", digits: 1, hint: "One Icy Blast on a frozen enemy. Includes 30% extra cold from Freezing Mark and empowerment with Barrage." },
+    { key: "freeze", label: "Freeze per Salvo", unit: "%", digits: 3, hint: "Expected buildup against the configured enemy with Freezing Mark active. Full seals, one target in every impact, adjusted for accuracy." },
+  ] },
+  { title: "III · Defence", rows: [
+    { key: "ehp", label: "Effective hit pool" }, { key: "block", label: "Block chance", unit: "%", hint: "Capped block chance (uncapped total)." },
+    ...["Fire", "Cold", "Lightning", "Chaos"].map((key) => ({ key, label: key + " res", unit: "%", hint: "Capped resistance (uncapped total)." })),
+  ] },
+  { title: "Gear required · all sets", rows: [
+    ...["Str", "Dex", "Int"].map((key) => ({ key, label: key, lower: true, hint: "Maximum item requirement across all sets (smallest surplus or deficit in any set). Excludes gems." })),
+  ] },
+];
+export const metrics: Metric[] = groups.flatMap((g) => g.rows);
+export const sortMetrics = metrics.flatMap((m) => m.lower && !m.unit ? [m, { key: m.key + "Margin", label: m.label + " surplus" }]
+  : m.label.endsWith(" res") || m.key === "block" ? [m, { ...m, key: m.key + "Total", label: m.label + " total" }] : [m]);
+export function display(m: Metric, value: number, signed = false): string {
+  if (!Number.isFinite(value)) return "—";
+  const digits = signed && Math.abs(value) < 1 ? Math.max(m.digits ?? 0, 3) : m.digits ?? 0;
+  const prefix = signed && value > 0 ? "+" : "";
+  return prefix + value.toLocaleString("en-US", { maximumFractionDigits: digits }) + (m.unit ?? "");
+}
+export function change(m: Metric, delta?: Metrics): number {
+  const v = delta?.[m.key] ?? 0;
+  return Math.abs(v) < 0.0005 ? 0 : v;
+}
+export function tone(m: Metric, value: number) {
+  return !value ? "var(--fg-3)" : (m.lower ? value < 0 : value > 0) ? "var(--ok)" : "var(--bad)";
+}

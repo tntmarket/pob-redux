@@ -1,0 +1,191 @@
+diff --git a/src/Data/ModCache.lua b/src/Data/ModCache.lua
+--- a/src/Data/ModCache.lua
++++ b/src/Data/ModCache.lua
+@@ -3333,7 +3333,6 @@
+ c["20% increased Flask Effect Duration"]={{[1]={flags=0,keywordFlags=0,name="FlaskDuration",type="INC",value=20}},nil}
+ c["20% increased Flask and Charm Charges gained"]={{[1]={flags=0,keywordFlags=0,name="CharmChargesGained",type="INC",value=20},[2]={flags=0,keywordFlags=0,name="FlaskChargesGained",type="INC",value=20}},nil}
+ c["20% increased Freeze Buildup"]={{[1]={flags=0,keywordFlags=0,name="EnemyFreezeBuildup",type="INC",value=20}},nil}
+-c["20% increased Freeze Buildup with Empowered Attacks"]={{[1]={flags=0,keywordFlags=0,name="EnemyFreezeBuildup",type="INC",value=20}},"  with Empowered Attacks "}
+ c["20% increased Freeze Buildup with Quarterstaves"]={{[1]={flags=2097156,keywordFlags=0,name="EnemyFreezeBuildup",type="INC",value=20}},nil}
+ c["20% increased Freeze Duration on Enemies"]={{[1]={flags=0,keywordFlags=0,name="EnemyFreezeDuration",type="INC",value=20}},nil}
+ c["20% increased Frenzy Charge Duration"]={{[1]={flags=0,keywordFlags=0,name="FrenzyChargesDuration",type="INC",value=20}},nil}
+@@ -7330,7 +7329,6 @@
+ c["Elemental Weakness has no Reservation if Cast as an Aura"]={{[1]={[1]={skillId="ElementalWeaknessPlayer",type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="manaReservationFlat",value=0}},[2]={[1]={skillId="ElementalWeaknessPlayer",type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="lifeReservationFlat",value=0}},[3]={[1]={skillId="ElementalWeaknessPlayer",type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="manaReservationPercent",value=0}},[4]={[1]={skillId="ElementalWeaknessPlayer",type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="lifeReservationPercent",value=0}}},nil}
+ c["Emits a golden glow"]={nil,"Emits a golden glow "}
+ c["Empowered Attacks Gain 15% of Physical Damage as Extra Fire damage"]={nil,"Empowered Attacks Gain 15% of Physical Damage as Extra Fire damage "}
+-c["Empowered Attacks Gain 16% of Damage as Extra Cold Damage"]={nil,"Empowered Attacks Gain 16% of Damage as Extra Cold Damage "}
+ c["Empowered Attacks deal 15% increased Damage"]={{[1]={[1]={type="Condition",var="Empowered"},flags=1,keywordFlags=0,name="EmpoweredIncrease",type="INC",value=15}},nil}
+ c["Empowered Attacks deal 16% increased Damage"]={{[1]={[1]={type="Condition",var="Empowered"},flags=1,keywordFlags=0,name="EmpoweredIncrease",type="INC",value=16}},nil}
+ c["Empowered Attacks deal 2% increased damage per 10 Tribute"]={nil,"Empowered Attacks deal 2% increased damage per 10 Tribute "}
+@@ -8058,7 +8056,6 @@
+ c["Gain a random Charge on reaching Maximum Rage, no more than once every 6 seconds Lose all Rage on reaching Maximum Rage"]={nil,"a random Charge on reaching Maximum Rage, no more than once every 6 seconds Lose all Rage on reaching Maximum Rage "}
+ c["Gain a stack of Jade every second"]={nil,"a stack of Jade every second "}
+ c["Gain a stack of Jade every second Grants Skill: Encase in Jade"]={nil,"a stack of Jade every second Grants Skill: Encase in Jade "}
+-c["Gain added Cold Attack damage equal to 30% of thrown weapon's Cold damage"]={nil,"added Cold Attack damage equal to 30% of thrown weapon's Cold damage "}
+ c["Gain added Fire Attack damage equal to 30% of thrown weapon's Fire damage"]={nil,"added Fire Attack damage equal to 30% of thrown weapon's Fire damage "}
+ c["Gain added Lightning Attack damage equal to 30% of thrown weapon's Lightning damage"]={nil,"added Lightning Attack damage equal to 30% of thrown weapon's Lightning damage "}
+ c["Gain additional Critical Hit Chance equal to 25% of excess chance to Hit with Attacks"]={{[1]={[1]={type="Multiplier",var="ExcessHitChance"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="CritChance",type="BASE",value=0.25}},nil}
+@@ -8942,7 +8939,6 @@
+ c["Mark Skills have +1 to Limit 240% increased Physical Damage"]={{[1]={[1]={skillType=99,type="SkillType"},flags=0,keywordFlags=0,name="PhysicalDamage",type="BASE",value=1}}," Limit 240% increased  "}
+ c["Mark Skills have 10% increased Use Speed"]={{[1]={[1]={skillType=99,type="SkillType"},flags=0,keywordFlags=0,name="Speed",type="INC",value=10}},nil}
+ c["Mark Skills have 25% increased Skill Effect Duration"]={{[1]={[1]={skillType=99,type="SkillType"},flags=0,keywordFlags=0,name="Duration",type="INC",value=25}},nil}
+-c["Martial Weapons have 20% reduced Attribute Requirements"]={nil,"Martial Weapons have 20% reduced Attribute Requirements "}
+ c["Martial Weapons have 20% reduced Attribute Requirements 6 Passive Skill Points become Weapon Set Skill Points"]={nil,"Martial Weapons have 20% reduced Attribute Requirements 6 Passive Skill Points become Weapon Set Skill Points "}
+ c["Martial Weapons have 30% reduced Attribute Requirements"]={nil,"Martial Weapons have 30% reduced Attribute Requirements "}
+ c["Martial Weapons have 30% reduced Attribute Requirements Life Leech recovers based on your Fire damage as well as Physical damage"]={nil,"Martial Weapons have 30% reduced Attribute Requirements Life Leech recovers based on your Fire damage as well as Physical damage "}
+diff --git a/src/Data/Skills/other.lua b/src/Data/Skills/other.lua
+--- a/src/Data/Skills/other.lua
++++ b/src/Data/Skills/other.lua
+@@ -42809,6 +42809,7 @@
+ 			incrementalEffectiveness = 0.054999999701977,
+ 			statDescriptionScope = "tempest_of_the_mutewind_snowball",
+ 			baseFlags = {
++				area = true,
+ 			},
+ 			constantStats = {
+ 				{ "active_skill_base_area_of_effect_radius", 10 },
+diff --git a/src/Data/Skills/sup_str.lua b/src/Data/Skills/sup_str.lua
+--- a/src/Data/Skills/sup_str.lua
++++ b/src/Data/Skills/sup_str.lua
+@@ -3209,6 +3209,14 @@
+ 			label = "Elemental Confluence",
+ 			incrementalEffectiveness = 0.054999999701977,
+ 			statDescriptionScope = "gem_stat_descriptions",
++			statMap = {
++				["support_attack_skills_elemental_damage_+%_final"] = {
++					mod("ElementalDamage", "MORE", nil, 0, KeywordFlag.Attack),
++				},
++				["support_elemental_armament_attack_damage_+%_final_per_elemental_ailment_on_target"] = {
++					mod("ConfluencePerAilment", "BASE", nil),
++				},
++			},
+ 			baseFlags = {
+ 			},
+ 			constantStats = {
+@@ -10801,6 +10809,11 @@
+ 			label = "Unstable Ground",
+ 			incrementalEffectiveness = 0.054999999701977,
+ 			statDescriptionScope = "gem_stat_descriptions",
++			statMap = {
++				["jagged_ground_enemy_damage_taken_+%"] = {
++					mod("JaggedGroundDamageTaken", "BASE", nil),
++				},
++			},
+ 			baseFlags = {
+ 			},
+ 			constantStats = {
+diff --git a/src/Modules/CalcOffence.lua b/src/Modules/CalcOffence.lua
+--- a/src/Modules/CalcOffence.lua
++++ b/src/Modules/CalcOffence.lua
+@@ -694,6 +694,33 @@
+ 		-- Skill is disabled
+ 		output.CombinedDPS = 0
+ 		return
++	end
++
++	-- Confluence counts distinct ailments, independent of their source.
++	local perAilment = skillModList:Sum("BASE", skillCfg, "ConfluencePerAilment")
++	if perAilment > 0 then
++		local count = 0
++		for _, ailment in ipairs({ "Ignited", "Chilled", "Frozen", "Shocked", "Electrocuted" }) do
++			if enemyDB:Flag(nil, "Condition:" .. ailment) then
++				count = count + 1
++			end
++		end
++		skillModList:NewMod("Damage", "MORE", count * perAilment, "Elemental Confluence", ModFlag.Attack)
++	end
++
++	-- Mountain's Favour uses the local roll on the thrown weapon, before
++	-- conversion or added attack damage. Set I holds the throwing weapon.
++	local thrownCold = skillModList:Sum("BASE", skillCfg, "ThrownWeaponColdAsAttack")
++	local effectId = activeSkill.activeEffect.grantedEffect.id
++	if thrownCold > 0 and (effectId == "MutewindTempestSnowballPlayer" or effectId == "StampedePlayer" or env.configInput.conditionThrownWeapon) then
++		local items = env.build.itemsTab
++		local item = items.items[items.slots["Weapon 1"].selItemId]
++		local weapon = item and item.weaponData and item.weaponData[1]
++		if weapon then
++			for _, bound in ipairs({ "ColdMin", "ColdMax" }) do
++				skillModList:NewMod(bound, "BASE", (weapon[bound] or 0) * thrownCold / 100, "Mountain's Favour", ModFlag.Attack)
++			end
++		end
+ 	end
+ 
+ 	-- Calculate armour break
+diff --git a/src/Modules/CalcPerform.lua b/src/Modules/CalcPerform.lua
+--- a/src/Modules/CalcPerform.lua
++++ b/src/Modules/CalcPerform.lua
+@@ -1421,6 +1421,19 @@
+ 		end
+ 	end
+ 
++	-- An enemy can stand on one patch even after swapping away from the slam.
++	-- Use the strongest active support once, never once per patch.
++	local mainId = env.player.mainSkill.activeEffect.grantedEffect.id
++	if env.configInput.conditionUnstableGround or mainId == "MutewindTempestSnowballPlayer" or mainId == "StampedePlayer" then
++		local taken = 0
++		for _, skill in ipairs(env.player.activeSkillList) do
++			taken = m_max(taken, skill.skillModList:Sum("BASE", skill.skillCfg, "JaggedGroundDamageTaken"))
++		end
++		if taken > 0 then
++			enemyDB:NewMod("DamageTaken", "INC", taken, "Unstable Ground")
++		end
++	end
++
+ 	env.player.output = { }
+ 	env.enemy.output = {}
+ 	---@class Output
+diff --git a/src/Modules/CalcSetup.lua b/src/Modules/CalcSetup.lua
+--- a/src/Modules/CalcSetup.lua
++++ b/src/Modules/CalcSetup.lua
+@@ -2384,7 +2384,7 @@
+ 								if env.mode == "CALCS" then
+ 									activeEffect.statSetCalcs = { index = gemInstance.statSetCalcs and gemInstance.statSetCalcs[grantedEffect.id] or 1}
+ 								else
+-									activeEffect.statSet = { index = gemInstance.statSet and gemInstance.statSet[grantedEffect.id] or 1}
++									activeEffect.statSet = { index = override.statSets and override.statSets[grantedEffect.id] or gemInstance.statSet and gemInstance.statSet[grantedEffect.id] or 1}
+ 								end
+ 								if gemInstance.gemData then
+ 									local playerItems = env.player.itemList
+@@ -2524,7 +2524,7 @@
+ 						group.mainActiveSkillCalcs = m_min(#socketGroupSkillList, group.mainActiveSkillCalcs or 1)
+ 						activeSkillIndex = group.mainActiveSkillCalcs
+ 					else
+-						activeSkillIndex = m_min(#socketGroupSkillList, group.mainActiveSkill or 1)
++						activeSkillIndex = m_min(#socketGroupSkillList, override.activeSkillIndex or group.mainActiveSkill or 1)
+ 						if env.mode == "MAIN" then
+ 							group.mainActiveSkill = activeSkillIndex
+ 						end
+diff --git a/src/Modules/ConfigOptions.lua b/src/Modules/ConfigOptions.lua
+--- a/src/Modules/ConfigOptions.lua
++++ b/src/Modules/ConfigOptions.lua
+@@ -762,6 +762,8 @@
+ 	{ var = "windDancerStacks", type = "countAllowZero", label = "# of Wind Dancer Stacks:", ifSkill = "Wind Dancer", apply = function(val, modList, enemyModList)
+ 		modList:NewMod("Multiplier:WindDancerStacks", "BASE", val, "Config")
+ 	end },
++	{ var = "conditionThrownWeapon", type = "check", label = "Is the set I weapon deployed?", ifMod = "ThrownWeaponColdAsAttack", tooltip = "Mountain's Favour uses the local cold damage of set I. Always assumed for Ice Burst and Stampede." },
++	{ var = "conditionUnstableGround", type = "check", label = "Enemy on Unstable Ground?", tooltip = "Assume the enemy stands on Jagged Ground from a supported slam. Always assumed for the Tempest clear combo." },
+ 	{ var = "conditionEmpowered", type = "check", label = "Is the skill Empowered?", ifCond = "Empowered", tooltip = "Skills can be temporarily Empowered by certain buff skills.", apply = function(val, modList, enemyModList)
+ 		modList:NewMod("Condition:Empowered", "FLAG", true, "Config", { type = "Condition", var = "Combat" })
+ 	end },
+diff --git a/src/Modules/ModParser.lua b/src/Modules/ModParser.lua
+--- a/src/Modules/ModParser.lua
++++ b/src/Modules/ModParser.lua
+@@ -5821,6 +5821,18 @@
+ 	["placed banners also grant (%d+)%% increased attack damage to you and allies"] = function(num) return { mod("ExtraAuraEffect", "LIST", { mod = mod("Damage", "INC", num, nil, ModFlag.Attack) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillType", skillType = SkillType.Banner }) } end,
+ 	["banners also cause enemies to take (%d+)%% increased damage"] = function(num) return { mod("ExtraAuraDebuffEffect", "LIST", { mod = mod("DamageTaken", "INC", num, { type = "GlobalEffect", effectType = "AuraDebuff", unscalable = true }) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillType", skillType = SkillType.Banner }) } end,
+ 	["dread banner grants an additional %+(%d+) to maximum fortification when placing the banner"] = function(num) return { mod("ExtraSkillMod", "LIST", { mod = mod("MaximumFortification", "BASE", num, { type = "GlobalEffect", effectType = "Buff" }) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillName", skillName = "Dread Banner" }) } end,
++	["martial weapons have (%d+)%% reduced attribute requirements"] = function(num)
++		return { mod("GlobalWeaponAttributeRequirements", "INC", -num) }
++	end,
++	["(%d+)%% increased freeze buildup with empowered attacks"] = function(num)
++		return { mod("EnemyFreezeBuildup", "INC", num, nil, ModFlag.Attack, 0, { type = "Condition", var = "Empowered" }) }
++	end,
++	["empowered attacks gain (%d+)%% of damage as extra cold damage"] = function(num)
++		return { mod("DamageGainAsCold", "BASE", num, nil, ModFlag.Attack, 0, { type = "Condition", var = "Empowered" }) }
++	end,
++	["gain added cold attack damage equal to (%d+)%% of thrown weapon's cold damage"] = function(num)
++		return { mod("ThrownWeaponColdAsAttack", "BASE", num) }
++	end,
+ 	["all attacks count as empowered attacks"] = {
+ 		flag("Condition:Empowered", nil, ModFlag.Attack),
+ 		flag("MaxEmpoweredUptimeRatio", nil, ModFlag.Attack),

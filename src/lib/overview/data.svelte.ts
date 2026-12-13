@@ -49,7 +49,8 @@ class OverviewData {
   summary = $state<BuildSummary | null>(null);
   sanity = $state<SanityCheck | null>(null);
   slots = $state<SlotInfo[]>([]);
-  useSecondWeaponSet = $state(false);
+  weaponSet = $state<1 | 2 | 3>(1);
+  weaponSetCount = $state(2);
   items = $state<ItemInfo[]>([]);
   model = $state<TreeModel | null>(null);
   art = $state<Record<string, string>>({});
@@ -147,19 +148,19 @@ class OverviewData {
       .find(Boolean);
   }
 
-  async swapWeaponSet(set: 1 | 2) {
-    const prevSet = this.useSecondWeaponSet;
+  async swapWeaponSet(set: 1 | 2 | 3) {
+    const prevSet = this.weaponSet;
     const prevSlots = this.slots;
-    this.useSecondWeaponSet = set === 2;
-    this.slots = this.slots.map((s) => (s.weaponSet === 1 || s.weaponSet === 2 ? { ...s, shown: s.weaponSet === set, inactive: s.weaponSet !== set } : s));
+    this.weaponSet = set;
+    this.slots = this.slots.map((s) => (s.weaponSet ? { ...s, shown: s.weaponSet === set, inactive: s.weaponSet !== set } : s));
     const res = await build.run(async () => {
       const r = await engine.setWeaponSet(set);
       this.slots = r.slots;
-      this.useSecondWeaponSet = r.useSecondWeaponSet;
+      this.weaponSet = r.weaponSet;
       return r;
     });
     if (!res) {
-      this.useSecondWeaponSet = prevSet;
+      this.weaponSet = prevSet;
       this.slots = prevSlots;
     }
   }
@@ -220,7 +221,8 @@ class OverviewData {
         .then(([l, i]) => {
           if (!current()) return;
           this.slots = l.slots;
-          this.useSecondWeaponSet = l.useSecondWeaponSet;
+          this.weaponSet = l.weaponSet;
+          this.weaponSetCount = l.weaponSetCount;
           this.items = i.items;
         })
         .catch(() => (this.loaded[part] = undefined));

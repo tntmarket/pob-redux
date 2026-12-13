@@ -230,8 +230,8 @@ end
 
 -- PoE1's CountAllocNodes stops at the socket count; the weapon-set counts are PoE2's.
 local function countAllocNodes(spec)
-	local used, ascUsed, secAscUsed, sockets, ws1, ws2 = spec:CountAllocNodes()
-	return used or 0, ascUsed or 0, secAscUsed or 0, sockets or 0, ws1 or 0, ws2 or 0
+	local used, ascUsed, secAscUsed, sockets, ws1, ws2, ws3 = spec:CountAllocNodes()
+	return used or 0, ascUsed or 0, secAscUsed or 0, sockets or 0, ws1 or 0, ws2 or 0, ws3 or 0
 end
 
 -- PoB's gem data has no character level requirement (grantedEffect levels all
@@ -934,16 +934,18 @@ M.get_build = function()
 	local spec = build.spec
 	local out = build.calcsTab.mainOutput
 	-- Same arithmetic as buildMode:EstimatePlayerProgress.
-	local used, ascUsed, secAscUsed, socketsUsed, ws1, ws2 = countAllocNodes(spec)
+	local used, ascUsed, secAscUsed, socketsUsed, ws1, ws2, ws3 = countAllocNodes(spec)
 	local extra = out and out.ExtraPoints or 0
 	local extraWs = out and out.PassivePointsToWeaponSetPoints or 0
 	local points = {
-		used = used - math.min(ws1, ws2),
+		used = used - ws1 - ws2 - ws3 + math.max(ws1, ws2, ws3),
 		max = IS_POE2 and (99 + (build.maxWeaponSets or 0) + extra) or (99 + 23 + extra),
 		ascUsed = ascUsed,
 		ascMax = 8,
 		weaponSet1Used = ws1 or 0,
 		weaponSet2Used = ws2 or 0,
+		weaponSet3Used = ws3,
+		weaponSetCount = IS_POE2 and build.itemsTab:GetWeaponSetCount() or 2,
 		weaponSetMax = (build.maxWeaponSets or 0) + extraWs,
 		socketsUsed = socketsUsed or 0,
 		requiredLevelText = opt(build.controls.pointDisplay and build.controls.pointDisplay.req),
@@ -1175,7 +1177,8 @@ M.get_sidebar = function()
 		}
 	end
 	local warnings = strArray(build.controls.warnings and build.controls.warnings.lines or {})
-	return { rows = rows, warnings = warnings, notCounted = M._nc.list(), rev = build.outputRevision }
+	return { rows = rows, warnings = warnings, notCounted = M._nc.list(), rev = build.outputRevision,
+		metrics = IS_POE2 and __tempest.values(build) or nil }
 end
 
 M.build_warnings = function()
@@ -1930,7 +1933,7 @@ M.get_tree_state = function()
 	ensureBuild()
 	local spec = build.spec
 	local alloc = array({})
-	local weaponSetNodes = { array({}), array({}) }
+	local weaponSetNodes = { array({}), array({}), array({}) }
 	-- Nodes whose content differs from tree.json: attribute nodes switched to
 	-- Str/Dex/Int, and `isSwitchable` ascendancy variants (e.g. Abyssal Lich).
 	-- The renderer overlays these onto its static model.
@@ -1980,6 +1983,7 @@ M.get_tree_state = function()
 	table.sort(variantHidden)
 	table.sort(weaponSetNodes[1])
 	table.sort(weaponSetNodes[2])
+	table.sort(weaponSetNodes[3])
 	local sockets = array({})
 	-- Every socket in the spec, cluster jewel sub-sockets included; tree.sockets
 	-- has only the base tree's.
@@ -2096,7 +2100,7 @@ M.get_tree_state = function()
 		end
 		table.sort(granted, function(a, b) return a.id < b.id end)
 	end
-	local used, ascUsed, secondaryAscUsed, socketCount, ws1Used, ws2Used = countAllocNodes(spec)
+	local used, ascUsed, secondaryAscUsed, socketCount, ws1Used, ws2Used, ws3Used = countAllocNodes(spec)
 	local level = build.characterLevel or 1
 	local extra = (build.calcsTab.mainOutput or {}).ExtraPoints or 0
 	local questLow, questHigh, extraLow, extraHigh = questPointsForLevel(level, extra)
@@ -2112,16 +2116,18 @@ M.get_tree_state = function()
 		unsupported = unsupported,
 		weaponSet1Nodes = weaponSetNodes[1],
 		weaponSet2Nodes = weaponSetNodes[2],
+		weaponSet3Nodes = weaponSetNodes[3],
 		-- A point buys a node in either weapon set, so PoB charges only the larger set.
 		pointsUsed = used,
-		passivePointsSpent = used - math.min(ws1Used, ws2Used),
-		mainTreePointsUsed = used - ws1Used - ws2Used,
+		passivePointsSpent = used - ws1Used - ws2Used - ws3Used + math.max(ws1Used, ws2Used, ws3Used),
+		mainTreePointsUsed = used - ws1Used - ws2Used - ws3Used,
 		ascendancyPointsUsed = ascUsed,
 		secondaryAscendancyPointsUsed = secondaryAscUsed,
 		jewelSocketsUsed = socketCount,
 		weaponSet1PointsUsed = ws1Used,
 		weaponSet2PointsUsed = ws2Used,
-		weaponSetPointsAvailablePerSet = IS_POE2 and 24 or 0,
+		weaponSet3PointsUsed = ws3Used,
+		weaponSetPointsAvailablePerSet = IS_POE2 and (build.maxWeaponSets + (build.calcsTab.mainOutput.PassivePointsToWeaponSetPoints or 0)) or 0,
 		-- PoB tracks points spent but not the budget. Levels give 1 point each
 		-- after the first; the rest are campaign quest rewards, which depend on
 		-- progress rather than level, hence the range.
@@ -2164,7 +2170,8 @@ end
 -- Only the tree view sends a weapon set, so every other caller allocates into the main tree.
 local function weaponSetParam(p)
 	local mode = IS_POE2 and tonumber(p and p.weaponSet) or 0
-	return (mode == 1 or mode == 2) and mode or 0
+	if mode == 3 and build.itemsTab:GetWeaponSetCount() < 3 then error("Weapon set III is unavailable", 0) end
+	return (mode == 1 or mode == 2 or mode == 3) and mode or 0
 end
 
 local function withAllocMode(mode, fn, ...)
@@ -2510,6 +2517,7 @@ M.node_compare = function(p)
 		allocated = node.alloc == true,
 		granted = granted,
 		pathCount = #path,
+		metrics = IS_POE2 and __tempest.delta(build, node, mode, nil, granted) or nil,
 		changes = count,
 		lines = lines,
 		rev = build.outputRevision,
@@ -2519,7 +2527,7 @@ end
 -- Left-click on a node, following PassiveTreeView:Draw's click handling:
 -- deallocate, switch attribute, switch ascendancy (same class directly,
 -- cross-class after confirmation), or allocate along the path.
--- params: { id, attribute = 1|2|3 (Str/Dex/Int), confirm = "reset"|"connect", weaponSet = 0|1|2 }
+-- params: { id, attribute = 1|2|3 (Str/Dex/Int), confirm = "reset"|"connect", weaponSet = 0|1|2|3 }
 local function treeClick(p, node)
 	local spec = build.spec
 	local attr = tonumber(p.attribute)
@@ -2728,6 +2736,62 @@ local function findPowerStat(stat)
 		end
 	end
 	return data.powerStatList[1]
+end
+
+-- Independent of the heatmap's positive-only rankings. A zero is often
+-- precisely the information a player wants when refunding points.
+M.report_candidates = function(p)
+	ensureBuild()
+	local ids = array({})
+	local granted = build.calcsTab.mainEnv.grantedPassives or {}
+	for id, node in pairs(build.spec.nodes) do
+		local eligible = p.cut and node.alloc or not p.cut and not node.alloc and node.path
+			and (not p.depth or (node.pathDist or math.huge) <= p.depth)
+		if eligible and not granted[id] and not nodeUtil.variantHidden(build.spec, node)
+			and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
+			ids[#ids + 1] = id
+		end
+	end
+	table.sort(ids, function(a, b)
+		local x, y = build.spec.nodes[a], build.spec.nodes[b]
+		local dx, dy = x.pathDist or 0, y.pathDist or 0
+		if p.cut then dx, dy = #(x.depends or {}), #(y.depends or {}) end
+		if dx ~= dy then return dx < dy end
+		return a < b
+	end)
+	return ids
+end
+
+M.report_deltas = function(p)
+	ensureBuild()
+	local mode, rows = weaponSetParam(p), array({})
+	local tab, stat = build.calcsTab, findPowerStat(p.stat)
+	local calc, base = nodeUtil.powerCalc(tab, stat)
+	for _, id in ipairs(p.ids) do
+		local node = build.spec.nodes[id]
+		if node and (node.alloc == true) == p.cut then
+			local path = node.depends
+			if not node.alloc then path = withAllocMode(mode, build.spec.GetEffectiveAllocationPath, build.spec, node) or node.path end
+			local nodes, cost = { [node] = true }, 1
+			for _, other in pairs(path or {}) do
+				if not nodes[other] then nodes[other], cost = true, cost + 1 end
+			end
+			local row = { id = id, name = node.name, cost = node.isFreeAllocate and 0 or cost, set = node.allocMode or 0 }
+			if IS_POE2 and p.tempest then
+				row.delta = __tempest.delta(build, node, mode, p.path and cost > 1 and nodes or nil)
+			else
+				local nextOutput = calc({ removeNodes = p.path and nodes or { [node] = true } })
+				if stat.stat then
+					row.delta = { power = tab:CalculatePowerStat(stat, nextOutput, base) }
+				else
+					local offence, defence = tab:CalculateCombinedOffDefStat(nextOutput, base)
+					row.delta = { offence = offence == offence and offence * 100 or 0, defence = defence * 100 }
+				end
+			end
+			rows[#rows + 1] = row
+		end
+	end
+	return rows
 end
 
 -- Untransformed, so a damage-taken stat reads as the damage taken.
@@ -3681,6 +3745,8 @@ M.list_slots = function()
 	return {
 		slots = slots,
 		activeItemSet = build.itemsTab.activeItemSetId,
+		weaponSet = itemUtil.weaponSet(build.itemsTab.activeItemSet),
+		weaponSetCount = IS_POE2 and build.itemsTab:GetWeaponSetCount() or 2,
 		useSecondWeaponSet = itemUtil.weaponSet(build.itemsTab.activeItemSet) == 2,
 	}
 end
@@ -4514,6 +4580,8 @@ M.get_skills = function()
 			includeInFullDPS = group.includeInFullDPS == true,
 			slot = opt(group.slot),
 			slotEnabled = group.slotEnabled ~= false,
+			weaponSets = IS_POE2 and array({ group.set1 ~= false, group.set2 ~= false, group.set3 ~= false }) or null,
+			setsLocked = IS_POE2 and (build.skillsTab:IsSocketGroupWeaponSetLocked(group) or group.forcedBoth == true) or false,
 			itemSockets = gemUtil.itemSockets(group),
 			imbued = gemUtil.imbuedFor(group),
 			source = opt(group.source),
@@ -4834,6 +4902,16 @@ end
 
 -- Gem picker: name/tag search plus per-group support validity, PoB's colours,
 -- optional DPS-impact scoring and ordering.
+-- A support can modify the parent skill (e.g. Tempest's cooldown)
+-- even when the sidebar is displaying one of its triggered effects.
+function gemUtil.fitsGroup(ge, group, imbued)
+	for _, skill in ipairs(group.displaySkillList or {}) do
+		local ok, fits = pcall(calcLib.canGrantedEffectSupportActiveSkill, ge, skill, imbued)
+		if ok and fits then return true end
+	end
+	return false
+end
+
 M.gem_search = function(p)
 	ensureBuild()
 	p = p or {}
@@ -4864,8 +4942,7 @@ M.gem_search = function(p)
 			local support = ge.support == true
 			local valid = true
 			if match and support and activeSkill then
-				local ok, s = pcall(calcLib.canGrantedEffectSupportActiveSkill, ge, activeSkill, p.imbued == true)
-				valid = (ok and s) and true or false
+				valid = gemUtil.fitsGroup(ge, group, p.imbued == true)
 			elseif match and not support and holdsSkills then
 				valid = gemUtil.metaHolds(metaSupports, ge)
 			end
@@ -5245,6 +5322,21 @@ M.set_socket_group = function(p)
 	if p.label ~= nil then group.label = p.label end
 	if p.slot ~= nil then gemUtil.setGroupSlot(group, p.slot) end
 	if p.mainActiveSkill ~= nil then calcsSelection.setMainActiveSkill(group, tonumber(p.mainActiveSkill)) end
+	if IS_POE2 and p.weaponSets then
+		if build.skillsTab:IsSocketGroupWeaponSetLocked(group) or group.forcedBoth then error("Skill is locked to its weapon", 0) end
+		local count = build.itemsTab:GetWeaponSetCount()
+		local any = false
+		for set = 1, count do
+			if p.weaponSets[set] == true then
+				if not build.skillsTab:IsSocketGroupWeaponSetValid(group, set) then
+					error("Skill is incompatible with weapon set " .. set, 0)
+				end
+				any = true
+			end
+		end
+		if not any then error("Choose at least one weapon set", 0) end
+		for set = 1, 3 do group["set"..set] = set <= count and p.weaponSets[set] == true end
+	end
 	if p.groupCount ~= nil then group.groupCount = math.max(tonumber(p.groupCount) or 1, 1) end
 	build.skillsTab:ProcessSocketGroup(group)
 	build.skillsTab:AddUndoState()
@@ -6029,8 +6121,7 @@ M.list_valid_supports = function(p)
 			or (gemData.mercenary == true) ~= (group.mercenary == true)
 			or group.mercenary and not isValueInArray(activeSkill.activeEffect.grantedEffect.mercenarySupports or {}, gemData.grantedEffectId)
 		if gemData.grantedEffect and gemData.grantedEffect.support and not hidden and (not imbued or gemUtil.imbuable(gemData)) then
-			local ok, supports = pcall(calcLib.canGrantedEffectSupportActiveSkill, gemData.grantedEffect, activeSkill, imbued)
-			if ok and supports then
+			if gemUtil.fitsGroup(gemData.grantedEffect, group, imbued) then
 				local tier = gemData.Tier and gemData.Tier > 0 and gemData.Tier or nil
 				local reqLevel = gemUtil.gemReqLevel(tier, gemData)
 				if not (reqLevel and reqLevel > level) then
@@ -10607,8 +10698,8 @@ M.export_game_build = function(p)
 			if a.inventory_id ~= b.inventory_id then return a.inventory_id < b.inventory_id end
 			return a.slot_x < b.slot_x
 		end)
-		local used, _, _, _, ws1, ws2 = spec:CountAllocNodes()
-		snap.points = (used or 0) - math.min(ws1 or 0, ws2 or 0)
+		local used, _, _, _, ws1, ws2, ws3 = countAllocNodes(spec)
+		snap.points = used - ws1 - ws2 - ws3 + math.max(ws1, ws2, ws3)
 		snap.extra = build.calcsTab.mainOutput and build.calcsTab.mainOutput.ExtraPoints or 0
 		return snap
 	end
@@ -10767,7 +10858,10 @@ end
 M.set_weapon_set = function(p)
 	ensureBuild()
 	local itemsTab = build.itemsTab
-	local from, to = itemUtil.weaponSet(itemsTab.activeItemSet), tonumber(p and p.set) == 2 and 2 or 1
+	local from, to = itemUtil.weaponSet(itemsTab.activeItemSet), tonumber(p and p.set)
+	if to ~= 1 and to ~= 2 and not (to == 3 and IS_POE2 and itemsTab:GetWeaponSetCount() == 3) then
+		error("Unavailable weapon set", 0)
+	end
 	if from == to then
 		return M.list_slots()
 	end
@@ -15946,7 +16040,7 @@ M.build_summary = function()
 	ensureBuild()
 	local o = build.calcsTab.mainOutput or {}
 	local spec = build.spec
-	local used, ascUsed, _, socketCount, ws1, ws2 = countAllocNodes(spec)
+	local used, ascUsed, _, socketCount, ws1, ws2, ws3 = countAllocNodes(spec)
 	local level = build.characterLevel or 1
 	local questLow, questHigh, extraLow, extraHigh = questPointsForLevel(level, o.ExtraPoints)
 
@@ -16060,7 +16154,7 @@ M.build_summary = function()
 		skills = skills,
 		-- A point buys a node in either weapon set, so PoB charges only the larger set.
 		pointsUsed = used,
-		passivePointsSpent = used - math.min(ws1, ws2),
+		passivePointsSpent = used - ws1 - ws2 - ws3 + math.max(ws1, ws2, ws3),
 		extraPoints = o.ExtraPoints or 0,
 		pointsAvailableMin = math.max(0, level - 1) + questLow + extraLow,
 		pointsAvailableMax = math.max(0, level - 1) + questHigh + extraHigh,
@@ -16098,7 +16192,7 @@ M.build_summary = function()
 			if filled then charmsEquipped = charmsEquipped + 1 end
 			if i <= charmLimit and not filled then emptyCharms = emptyCharms + 1 end
 		end
-		out.weaponSetPointsUsed = ws1 + ws2
+		out.weaponSetPointsUsed = ws1 + ws2 + ws3
 		out.spirit = o.Spirit or 0
 		out.spiritReserved = o.SpiritReserved or 0
 		out.spiritUnreserved = o.SpiritUnreserved or 0

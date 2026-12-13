@@ -8,8 +8,10 @@ export const LINE = {
   Intermediate: { outer: "#2e2a24", inner: "#9b917c", ow: 13, iw: 5 },
   Active: { outer: "#5d4717", inner: "#d9b256", ow: 14, iw: 7 },
   Set1Path: { outer: "#270004", inner: "#860010", ow: 13, iw: 5 },
+  Set3Path: { outer: "#092449", inner: "#417bcc", ow: 13, iw: 5 },
   Set2Path: { outer: "#092a11", inner: "#1f913a", ow: 13, iw: 5 },
   Set1: { outer: "#500003", inner: "#bc000b", ow: 14, iw: 7 },
+  Set3: { outer: "#103d6f", inner: "#568dff", ow: 14, iw: 7 },
   Set2: { outer: "#12470a", inner: "#2bb228", ow: 14, iw: 7 },
   CompareGain: { outer: "#173d24", inner: "#67d38a", ow: 13, iw: 6 },
   CompareLoss: { outer: "#4a1616", inner: "#f06a6a", ow: 13, iw: 6 },
@@ -18,7 +20,7 @@ export const LINE = {
 export type LineState = keyof typeof LINE;
 
 // PoB's NEGATIVE and POSITIVE colour codes, which it multiplies into weapon set art.
-export const SET_TINT = ["", "#dd0022", "#33ff77"];
+export const SET_TINT = ["", "#dd0022", "#33ff77", "#78adff"];
 
 // PoE2 ships no greyed icons, so PoB halves an unallocated one's colour; PoE1's are already grey.
 export const OFF_SHADE = { poe1: "rgba(0, 0, 0, 0.3)", poe2: "rgba(0, 0, 0, 0.5)" };

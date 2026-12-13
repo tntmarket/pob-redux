@@ -30,14 +30,14 @@
     },
   } as const;
 
-  let { slots, items, game, groups = [], areas, selectedItem, targetSlot = null, onselect, onempty, onslotmenu, onactive, onitemhover, ongemhover, onleave, ondragitem, legend = true, framed = false, weaponSet = 1, weaponSetDisabled = false, onweaponset }:
+  let { slots, items, game, groups = [], areas, selectedItem, targetSlot = null, onselect, onempty, onslotmenu, onactive, onitemhover, ongemhover, onleave, ondragitem, legend = true, framed = false, weaponSet = 1, weaponSetCount = 2, weaponSetDisabled = false, onweaponset }:
     { slots: SlotInfo[]; items: ItemInfo[]; game: "poe1" | "poe2"; groups?: SocketGroup[]; areas?: Record<string, string>; selectedItem: number | null; targetSlot?: string | null;
       onselect: (id: number) => void; onempty?: (slot: string) => void; onslotmenu?: (event: MouseEvent, slot: string) => void;
       ondragitem?: (event: PointerEvent, slot: string, itemId: number) => void;
       onactive?: (slot: string, active: boolean) => void;
       onitemhover: (event: MouseEvent | FocusEvent, itemId: number) => void;
       ongemhover: (event: MouseEvent | FocusEvent, group: number, gem: number) => void; onleave: () => void;
-      legend?: boolean; framed?: boolean; weaponSet?: 1 | 2; weaponSetDisabled?: boolean; onweaponset?: (set: 1 | 2) => void } = $props();
+      legend?: boolean; framed?: boolean; weaponSet?: 1 | 2 | 3; weaponSetCount?: number; weaponSetDisabled?: boolean; onweaponset?: (set: 1 | 2 | 3) => void } = $props();
   let keyboardSlot = $state<string | null>(null);
   const visible = $derived(visibleEquipment(slots));
   const useFrame = $derived(framed && !areas);
@@ -205,8 +205,13 @@
       {#if onweaponset}
         {#each panel.weaponSwaps as rect, idx (idx)}
           <div class="wswap" role="group" aria-label={m.items_weapon_set()} title={m.items_weapon_set()} style={rectStyle(rect)}>
-            {#if panelArt.swapCombined}
-              <img class="swapbg" src={panelArt.swapCombined[weaponSet]} alt="" draggable="false" />
+            {#if weaponSetCount === 3}
+              {#each [1, 2, 3] as const as set (set)}
+                <button class="triple" class:on={weaponSet === set} aria-pressed={weaponSet === set} disabled={weaponSetDisabled}
+                  onclick={() => weaponSet !== set && onweaponset(set)}>{"I".repeat(set)}</button>
+              {/each}
+            {:else if panelArt.swapCombined}
+              <img class="swapbg" src={panelArt.swapCombined[weaponSet === 2 ? 2 : 1]} alt="" draggable="false" />
               {#each [1, 2] as const as set (set)}
                 <button
                   class="swaphit"
@@ -255,6 +260,9 @@
 </div>
 
 <style>
+  .wswap:has(.triple) { display: flex; }
+  .triple { flex: 1; padding: 0; color: #b7b8c2; background: #11151b; border: 1px solid #38404e; font: 600 11px/1 serif; cursor: pointer; }
+  .triple.on { color: #ffdda1; border-color: #997648; background: #403323; }
   .equipment { padding: 16px 12px 10px; border-bottom: 1px solid var(--line-0); background: radial-gradient(ellipse at 50% 35%, var(--bg-2), transparent 75%); }
   .equipment.framed { padding: 0; border-bottom: 0; background: #09090b; }
   .stage { position: relative; width: 100%; max-width: 560px; margin: 0 auto; user-select: none; }

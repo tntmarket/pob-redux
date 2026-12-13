@@ -841,6 +841,8 @@ export interface Points {
   ascMax: number;
   weaponSet1Used: number;
   weaponSet2Used: number;
+  weaponSet3Used: number;
+  weaponSetCount: number;
   weaponSetMax: number;
   socketsUsed: number;
   requiredLevelText: string | null;
@@ -944,7 +946,10 @@ export interface NotCounted {
   nodes: { id: number; name: string | null; lines: string[] }[];
 }
 
+export type Metrics = Record<string, number>;
+
 export interface Sidebar {
+  metrics?: Metrics;
   rows: SidebarRow[];
   warnings: string[];
   notCounted?: NotCounted;
@@ -997,6 +1002,7 @@ export interface TreeState {
   unsupported?: Record<string, string[]>;
   weaponSet1Nodes: number[];
   weaponSet2Nodes: number[];
+  weaponSet3Nodes: number[];
   /** Counts weapon-set nodes too; use passivePointsSpent against a point budget. */
   pointsUsed: number;
   /** What PoB charges the budget: main-tree nodes plus the larger weapon set. */
@@ -1007,6 +1013,7 @@ export interface TreeState {
   jewelSocketsUsed: number;
   weaponSet1PointsUsed: number;
   weaponSet2PointsUsed: number;
+  weaponSet3PointsUsed: number;
   weaponSetPointsAvailablePerSet: number;
   characterLevel: number;
   pointsFromLevels: number;
@@ -1092,7 +1099,7 @@ export interface NodeInfo extends Record<string, unknown> {
 }
 
 /** Where a tree click allocates: 0 is the main tree, 1 and 2 are the weapon sets. */
-export type WeaponSetMode = 0 | 1 | 2;
+export type WeaponSetMode = 0 | 1 | 2 | 3;
 
 export interface HoverInfo {
   id: number;
@@ -1104,6 +1111,7 @@ export interface HoverInfo {
 }
 
 export interface NodeCompare {
+  metrics?: Metrics;
   id: number;
   allocated: boolean;
   granted: boolean;
@@ -1259,6 +1267,8 @@ export interface SocketGroup {
   slot: string | null;
   /** False when the group sits in the inactive weapon set, which PoB skips. */
   slotEnabled: boolean;
+  weaponSets?: boolean[] | null;
+  setsLocked?: boolean;
   /** PoE1: the socket line of the item in `slot`; null in PoE2, for granted groups, or with no item there. */
   itemSockets: { text: string | null; socketable: boolean; canOptimise: boolean } | null;
   /** PoE1: the item's imbued support as it applies to this group; null in PoE2 and for granted groups. */
@@ -1708,6 +1718,8 @@ export interface MercenaryState {
 export interface SlotsResponse {
   slots: SlotInfo[];
   activeItemSet: number;
+  weaponSet: 1 | 2 | 3;
+  weaponSetCount: number;
   useSecondWeaponSet: boolean;
 }
 
@@ -2606,7 +2618,7 @@ export const engine = {
   itemDbRaw: (db: ItemDbName, name: string) => call<{ raw: string }>("item_db_raw", { db, name }),
   itemRaw: (itemId: number) => call<{ raw: string }>("item_raw", { itemId }),
   itemEdit: (text: string, itemId?: number, generation?: number) => call<{ ok: boolean; itemId: number; name: string }>("item_edit", { text, itemId, generation }),
-  setWeaponSet: (set: 1 | 2) => call<SlotsResponse>("set_weapon_set", { set }),
+  setWeaponSet: (set: 1 | 2 | 3) => call<SlotsResponse>("set_weapon_set", { set }),
   /** With `slot`, only bases that fit it; `noRare` lists types PoB crafts as Magic at most (flasks, charms). */
   craftBases: (slot?: string) => call<{ types: string[]; bases: Record<string, CraftBase[]>; noRare: string[] }>("craft_bases", slot ? { slot } : undefined),
   itemRegexPool: (opts: { slot?: string; itemId?: number; type?: string; baseName?: string; itemLevel?: number; sources?: string[] }) =>

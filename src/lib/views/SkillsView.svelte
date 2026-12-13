@@ -557,6 +557,16 @@
             onblur={() => labelDraft !== (sel.label ?? "") && patchGroup(sel.index, { label: labelDraft })}
             onkeydown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           />
+          {#if sel.weaponSets && build.info?.points.weaponSetCount === 3}
+            {@const sets = sel.weaponSets}
+            <div class="seg" role="group" aria-label="Skill weapon sets">
+              {#each sets as on, index (index)}
+                <button class="btn sm" class:on aria-pressed={on} title={"Weapon set " + "I".repeat(index+1)}
+                  disabled={sel.setsLocked || build.busy > 0 || (on && sets.filter(Boolean).length === 1)}
+                  onclick={() => sel && patchGroup(sel.index, { weaponSets: sets.map((v,i) => i === index ? !v : v) })}>{"I".repeat(index+1)}</button>
+              {/each}
+            </div>
+          {/if}
           {#if sel.slot && !sel.grantedBy && !socketSlots}<span class="dim small">{m.skills_socketed_in({ slot: sel.slot })}</span>{/if}
           {#if markOf(sel)}{@const sm = markOf(sel)!}<span class="dim small">{sm.glyph} {sm.text}</span>{/if}
           <span class="grow"></span>

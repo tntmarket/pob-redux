@@ -1,0 +1,66 @@
+<PathOfBuilding2>
+  <Build targetVersion="0_1" characterLevelAutoMode="false" viewMode="TREE" level="90" className="Duelist" ascendClassName="Master at Arms" mainSocketGroup="2" />
+  <Tree activeSpec="1">
+    <Spec classInternalId="3" ascendancyInternalId="Duelist1" treeVersion="1_0" classId="3" ascendClassId="1" nodes="62386,42459,635,38214,34463,50042,50986,59915,7741,42500,59881,54417,49657,58109,14340,26786,42250,16484,18923,17118,38814,39298,21274,56978,56608,15182,54818,59480,9737,42410,35739,61976,7526,43044,21495,31433,42794,11825,27500,26432,12890,42118,2408,35696,12253,52501,60700,44974,22533,26663,44765">
+      <WeaponSet1 nodes="35739"/>
+      <WeaponSet2 nodes="44974"/>
+      <WeaponSet3 nodes="44765"/>
+      <Overrides><VariantOverride effectId="19993" nodeId="635"/></Overrides>
+    </Spec>
+  </Tree>
+  <Skills activeSkillSet="1">
+    <SkillSet id="1">
+      <Skill enabled="true" set1="false" set2="false" set3="true">
+        <Gem enabled="true" quality="0" nameSpec="Stampede" level="20"/>
+        <Gem enabled="true" quality="0" nameSpec="Unstable Ground" level="1"/>
+      </Skill>
+      <Skill enabled="true" set1="true" set2="false" set3="false" source="Tree:635" mainActiveSkill="2">
+        <Gem enabled="true" quality="0" nameSpec="Tempest of the Snowy Peaks" skillId="MutewindTempestPlayer" level="20"/>
+        <Gem enabled="true" quality="0" nameSpec="Cooldown Recovery II" level="1"/>
+      </Skill>
+      <Skill enabled="true" set1="false" set2="true" set3="false">
+        <Gem enabled="true" quality="0" nameSpec="Snipe" level="20"/>
+        <Gem enabled="true" quality="0" nameSpec="Elemental Confluence" level="1"/>
+      </Skill>
+      <Skill enabled="true" set1="false" set2="true" set3="false">
+        <Gem enabled="true" quality="0" nameSpec="Freezing Salvo" level="20"/>
+      </Skill>
+      <Skill enabled="true"><Gem enabled="true" quality="0" nameSpec="Freezing Mark" level="20"/></Skill>
+      <Skill enabled="true"><Gem enabled="true" quality="0" nameSpec="Barrage" level="20"/></Skill>
+    </SkillSet>
+  </Skills>
+  <Items activeItemSet="1">
+    <Item id="1">
+Rarity: RARE
+Cold Test
+Fanatic Greathammer
+Implicits: 0
+Adds 30 to 60 Cold Damage
+    </Item>
+    <Item id="2">
+Rarity: NORMAL
+Shortbow
+    </Item>
+    <Item id="3">
+Rarity: NORMAL
+Wooden Club
+    </Item>
+    <Item id="4">
+Rarity: NORMAL
+Splintered Tower Shield
+    </Item>
+    <Item id="5">
+Rarity: NORMAL
+Lamellar Mail
+Implicits: 1
+18% increased Cooldown Recovery Rate
+    </Item>
+    <ItemSet id="1" weaponSet="1">
+      <Slot name="Weapon 1" itemId="1"/>
+      <Slot name="Weapon 1 Swap" itemId="2"/>
+      <Slot name="Weapon 1 Set 3" itemId="3"/>
+      <Slot name="Weapon 2 Set 3" itemId="4"/>
+      <Slot name="Body Armour" itemId="5"/>
+    </ItemSet>
+  </Items>
+</PathOfBuilding2>

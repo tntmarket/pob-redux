@@ -19,7 +19,7 @@ export const WICKERMAN_AREAS = ["1 / 4 / 3 / 6", "3 / 4 / 5 / 6", "3 / 2 / 5 / 4
 export const isWickermanSlot = (slot: SlotInfo) => slot.group === "wickerman";
 
 export function equipmentArea(slot: string): string | undefined {
-  return EQUIPMENT_LAYOUT[slot.replace(/ Swap$/, "")];
+  return EQUIPMENT_LAYOUT[slot.replace(/ (?:Swap|Set 3)$/, "")];
 }
 
 export interface PanelRect {
@@ -95,7 +95,7 @@ export const PANEL_LAYOUT: Record<"poe1" | "poe2", PanelLayout> = {
 };
 
 export function panelRect(game: "poe1" | "poe2", slot: string): PanelRect | undefined {
-  return PANEL_LAYOUT[game].slots[slot.replace(/ Swap$/, "")];
+  return PANEL_LAYOUT[game].slots[slot.replace(/ (?:Swap|Set 3)$/, "")];
 }
 
 // Plain bases with art in poe-art's maps for each game, drawn faintly in empty slots.
@@ -132,7 +132,7 @@ const SLOT_ART: Record<"poe1" | "poe2", Record<string, string>> = {
 
 export function slotArtBase(game: "poe1" | "poe2", slot: string): string | null {
   const table = SLOT_ART[game];
-  const key = slot.replace(/ Swap$/, "");
+  const key = slot.replace(/ (?:Swap|Set 3)$/, "");
   return table[key] ?? table[key.replace(/ \d+$/, "")] ?? null;
 }
 
