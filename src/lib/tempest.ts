@@ -1,4 +1,5 @@
 import type { Metrics, TreePower } from "./engine.svelte";
+import type { ImpactRow } from "./tree/impact.svelte";
 
 export type Metric = { key: string; label: string; unit?: string; digits?: number; lower?: boolean; hint?: string };
 export const groups: { title: string; rows: Metric[] }[] = [
@@ -31,11 +32,24 @@ export const reportGroups = groups.map(({ title, rows }) => ({
 }));
 export const sortMetrics = reportGroups.flatMap((group) => group.rows);
 
-export function metricHeat(metric: Metric, rows: { id: number; cost: number; delta: Metrics }[]): Pick<TreePower, "stat" | "nodes" | "max"> {
+// The engine returns after minus before for both actions. Maximising the
+// signed gain per point also puts the smallest refund loss first.
+function gainPerPoint(metric: Metric, row: Pick<ImpactRow, "cost" | "delta">) {
+  return (metric.lower ? -1 : 1) * perPoint(change(metric, row.delta), row.cost);
+}
+
+export function rankImpacts(rows: ImpactRow[], metric: Metric, limit: number | null): ImpactRow[] {
+  return rows
+    .filter((row) => row.cost > 0 && (limit == null || row.cost <= limit) && change(metric, row.delta) !== 0)
+    .sort((a, b) => gainPerPoint(metric, b) - gainPerPoint(metric, a)
+      || a.cost - b.cost || a.name.localeCompare(b.name) || a.set - b.set || a.id - b.id);
+}
+
+export function metricHeat(metric: Metric, rows: Pick<ImpactRow, "id" | "cost" | "delta">[]): Pick<TreePower, "stat" | "nodes" | "max"> {
   const nodes: TreePower["nodes"] = {};
   let singleStat = 0;
   for (const row of rows) {
-    const gain = (metric.lower ? -1 : 1) * change(metric, row.delta);
+    const gain = gainPerPoint(metric, row);
     if (gain <= 0) continue;
     nodes[row.id] = { s: gain, dist: row.cost, o: null, d: null, p: null };
     singleStat = Math.max(singleStat, gain);

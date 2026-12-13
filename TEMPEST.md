@@ -23,13 +23,14 @@ The **Ice Burst · hurl** and **Ice Burst · slam** entries are alternative pred
 
 Hover a node to preview its individual effect. The active tree allocation mode determines which weapon sets a new node affects. For an existing node, its assignment determines which sets lose it.
 
-Enable **Power** and open **Report** on the tree. The shortcuts are **P**, then **R**. The dropdown beside the depth control defaults to **Ice Burst · slam**. Choose a Key Metric to rank both **Add** and **Cut**. The tree highlights unallocated nodes that improve the selected metric individually. Changing the metric reuses the same scan. **Standard** switches to PoB's original stats and rankings.
+Enable **Power** and open **Report** on the tree. The shortcuts are **P**, then **R**. The metric dropdown defaults to **Ice Burst · slam**. The point limit defaults to **≤10** for both tabs. Ascendancy nodes, campaign rewards, free allocations and actions that leave the selected metric unchanged are excluded. Changing the metric reuses the calculated rows. **Standard** switches to PoB's original stats and rankings.
 
-- **Cut** ranks allocated nodes by the signed change on refund. Choose a metric to put the smallest loss first. **1 pt only** limits results to individual refunds. **Include dependents** ranks the full branch by average change per refunded point.
-- **Add** ranks prospective nodes within the power scan depth. **Include path** ranks by average change per point including all intervening allocations. The right column always gives the full path cost. Results fill in as the engine finishes each batch.
+- **Cut** puts improvements first, then the smallest sacrifice per refunded point. Each refund includes the dependent nodes that would also come off the tree.
+- **Add** puts the largest gain per point first. The calculation includes all travel nodes. The tree highlights paths according to this same score.
+- The right column gives the full point count. **1 pt only** limits results to single-point actions. Ties favour fewer points, then alphabetical order. Results fill in as the engine finishes each batch.
 - Hover an entry for the sidebar comparison. Click it to locate the node.
 
-A zero means no measured change for that metric. Myriad Flurry changes how many Tempests you can deploy. One with Winter changes freeze consumption. Neither needs to increase average damage per hit to be important. Check the build's uncounted modifiers before cutting a node. A weapon-specific refund only frees a shared point if it brings down the largest weapon set.
+The report measures the selected metric. Myriad Flurry changes how many Tempests you can deploy. One with Winter changes freeze consumption. Neither needs to increase average damage per hit to be important. Check the build's uncounted modifiers before cutting a node. A weapon-specific refund only frees a shared point if it brings down the largest weapon set.
 
 ## Fixed roles
 

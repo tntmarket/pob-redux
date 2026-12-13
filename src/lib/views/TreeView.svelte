@@ -291,7 +291,7 @@
   const setCount = $derived(build.info?.points.weaponSetCount ?? 2);
   const wsMode = $derived<WeaponSetMode>(game.isPoe2 && ui.treeWeaponSet <= setCount ? ui.treeWeaponSet : 0);
   const additions = new ImpactScan(() => powerOn && metricMode ? {
-    cut: false, depth: powerDepth, stat: null, weaponSet: wsMode, tempest: true, path: false, rev: build.rev,
+    cut: false, depth: powerDepth, stat: null, weaponSet: wsMode, tempest: true, path: true, rev: build.rev,
   } : null);
   const treeHeat = $derived(!powerOn ? null : metricMode ? metricHeat(reportMetric, additions.rows) : power);
   const scanning = $derived(metricMode ? additions.done < additions.total && !additions.error : powerBusy);
@@ -479,7 +479,7 @@
     if (!power || !model) return [];
     const M = model;
     const byNode = reportSort === "node";
-    const listed = (n: TNode | undefined): n is TNode => !!n && (!reportAnoints || n.recipe !== null);
+    const listed = (n: TNode | undefined): n is TNode => !!n && !n.asc && !n.isCampaignReward && (!reportAnoints || n.recipe !== null);
     if (power.stat) {
       return power.report
         .filter((r) => !r.allocated && (byNode ? r.power : r.pathPower) !== 0 && listed(M.nodes.get(r.id)))
@@ -490,7 +490,7 @@
     const rows: { key: string; id: number; name: string; kind: string; a: string; b: string; dist: number; score: number }[] = [];
     for (const [id, pw] of Object.entries(power.nodes)) {
       const n = M.nodes.get(Number(id));
-      if (!listed(n) || allocated.has(n.id) || n.asc) continue;
+      if (!listed(n) || allocated.has(n.id)) continue;
       const dist = Math.max(pw.dist ?? 1, 1);
       const per = byNode ? 1 : dist;
       const o = (pw.o ?? 0) * 100;

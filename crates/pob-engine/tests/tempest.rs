@@ -74,12 +74,12 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
     );
 
     let ids = call("report_candidates", json!({"cut":true, "depth":1}));
-    let cuts = json!([35739, 44974, 44765, 38214]);
+    let cuts = json!([35739, 44974, 44765]);
     let report = call(
         "report_deltas",
-        json!({"ids":cuts, "tempest":true, "cut":true, "weaponSet":0}),
+        json!({"ids":cuts, "tempest":true, "cut":true, "weaponSet":0, "path":true}),
     );
-    for (i, key) in ["ice", "snipe", "speed", "ice"].iter().enumerate() {
+    for (i, key) in ["ice", "snipe", "speed"].iter().enumerate() {
         let id = &cuts[i];
         assert!(ids.as_array().unwrap().contains(id));
         let hover = call("node_compare", json!({"id":id, "weaponSet":0}));
@@ -91,14 +91,37 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
     }
     assert_eq!(report[1]["delta"]["ice"], 0);
     assert_eq!(report[0]["delta"]["snipe"], 0);
+    // Only paid passives count. A ten-point cut qualifies at the default
+    // limit, while an eleven-point cut appears only after raising it.
+    let ten = call("report_candidates", json!({"cut":true, "depth":10}));
+    let all = call("report_candidates", json!({"cut":true, "depth":null}));
+    assert!(!ids.as_array().unwrap().contains(&json!(21274)));
+    assert!(ten.as_array().unwrap().contains(&json!(21274)));
+    assert!(!ten.as_array().unwrap().contains(&json!(42794)));
+    assert!(all.as_array().unwrap().contains(&json!(42794)));
+    for excluded in [38214, 635, 17386, 9654] {
+        assert!(!all.as_array().unwrap().contains(&json!(excluded)));
+    }
     let path = call(
         "report_deltas",
-        json!({"ids":[635], "tempest":true, "cut":true, "path":true}),
+        json!({"ids":[21274,42794,38214,635,17386,9654], "tempest":true, "cut":true, "path":true, "depth":10}),
     );
-    assert!(path[0]["cost"].as_i64().unwrap() > 1);
+    assert_eq!(path.as_array().unwrap().len(), 1);
+    assert_eq!(path[0]["id"], 21274);
+    assert_eq!(path[0]["cost"], 10);
+    let branch = call("node_compare", json!({"id":21274}));
+    assert_eq!(branch["pathMetrics"], path[0]["delta"]);
+    // The tree itself still compares ascendancy nodes.
+    let source = call("node_compare", json!({"id":635}));
     assert_eq!(
-        path[0]["delta"]["ice"].as_f64(),
+        source["pathMetrics"]["ice"].as_f64(),
         baseline["ice"].as_f64().map(|v| -v)
+    );
+    assert!(
+        call("node_compare", json!({"id":38214}))["metrics"]["ice"]
+            .as_f64()
+            .unwrap()
+            < 0.
     );
     // While-moving damage on III changes the footstep model only. The
     // fixture doesn't assume the player is always moving in Configuration.
@@ -111,8 +134,6 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
     assert!(remove["metrics"]["iceOnSlam"].as_f64().unwrap() < 0.);
     assert_eq!(remove["metrics"]["ice"], 0);
     assert_eq!(report[0]["delta"]["iceOnSlam"], 0);
-    let branch = call("node_compare", json!({"id":635}));
-    assert_eq!(branch["pathMetrics"], path[0]["delta"]);
     let additions = call(
         "report_deltas",
         json!({"ids":[36114],"weaponSet":3,"cut":false,"tempest":true}),
@@ -148,6 +169,19 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
     // condition follows the active offhand, not the thrown two-hander.
     let combatant = json!({"id":11037, "weaponSet":3});
     let add_shield_damage = call("node_compare", combatant.clone());
+    let add_path = call(
+        "report_deltas",
+        json!({"ids":[11037],"weaponSet":3,"cut":false,"tempest":true,"path":true,"depth":2}),
+    );
+    assert_eq!(add_path[0]["cost"], 2);
+    assert_eq!(add_path[0]["delta"], add_shield_damage["pathMetrics"]);
+    assert_eq!(
+        call(
+            "report_deltas",
+            json!({"ids":[11037],"weaponSet":3,"cut":false,"tempest":true,"path":true,"depth":1}),
+        ),
+        json!([])
+    );
     let gain = add_shield_damage["metrics"]["iceOnSlam"].as_f64().unwrap();
     assert!(gain > 0.);
     for key in ["ice", "snipe", "freeze"] {

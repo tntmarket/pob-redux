@@ -2466,7 +2466,7 @@ M.node_compare = function(p)
 		for _, pn in pairs(node.depends or {}) do path[#path + 1] = pn end
 	else
 		local ok, eff = pcall(withAllocMode, mode, build.spec.GetEffectiveAllocationPath, build.spec, node)
-		for _, pn in pairs((ok and eff) or node.path or {}) do path[#path + 1] = pn end
+		for _, pn in ipairs((ok and eff) or node.path or {}) do path[#path + 1] = pn end
 	end
 	local pathNodes = {}
 	for _, pn in ipairs(path) do pathNodes[pn] = true end
@@ -2741,25 +2741,46 @@ local function findPowerStat(stat)
 	return data.powerStatList[1]
 end
 
--- Independent of the heatmap's positive-only rankings. A zero is often
--- precisely the information a player wants when refunding points.
+-- The point limit applies to the complete action, including travel nodes
+-- on allocation or all passives disconnected by a refund.
+function nodeUtil.reportPath(node, cut, mode, depth, granted)
+	if not node or (node.alloc == true) ~= cut or node.ascendancyName or node.isCampaignReward
+		or node.isFreeAllocate or granted[node.id] or node.type == "ClassStart" or node.type == "AscendClassStart"
+		or nodeUtil.variantHidden(build.spec, node) then return end
+
+	local path = node.depends
+	if not cut then
+		if not node.path or (depth and (node.pathDist or 0) > depth) or weaponSetBlock(node, mode) then return end
+		path = node.path
+		if IS_POE2 then path = withAllocMode(mode, build.spec.GetEffectiveAllocationPath, build.spec, node) end
+		if not path then return end
+	end
+	local nodes, cost = { [node] = true }, 1
+	-- Effective paths may include a named "root" field. That connector
+	-- already exists and isn't one of the points spent.
+	for _, other in ipairs(path or {}) do
+		if not nodes[other] and (not cut or other.alloc) and not other.isFreeAllocate
+			and not other.ascendancyName and not other.isCampaignReward and not granted[other.id] then
+			nodes[other], cost = true, cost + 1
+		end
+	end
+	if not depth or cost <= depth then return nodes, cost end
+end
+
 M.report_candidates = function(p)
 	ensureBuild()
-	local ids = array({})
+	local ids, costs = array({}), {}
 	local granted = build.calcsTab.mainEnv.grantedPassives or {}
+	local mode, depth = weaponSetParam(p), tonumber(p.depth)
 	for id, node in pairs(build.spec.nodes) do
-		local eligible = p.cut and node.alloc or not p.cut and not node.alloc and node.path
-			and (not p.depth or (node.pathDist or math.huge) <= p.depth)
-		if eligible and not granted[id] and not nodeUtil.variantHidden(build.spec, node)
-			and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
+		local _, cost = nodeUtil.reportPath(node, p.cut, mode, depth, granted)
+		if cost then
 			ids[#ids + 1] = id
+			costs[id] = cost
 		end
 	end
 	table.sort(ids, function(a, b)
-		local x, y = build.spec.nodes[a], build.spec.nodes[b]
-		local dx, dy = x.pathDist or 0, y.pathDist or 0
-		if p.cut then dx, dy = #(x.depends or {}), #(y.depends or {}) end
-		if dx ~= dy then return dx < dy end
+		if costs[a] ~= costs[b] then return costs[a] < costs[b] end
 		return a < b
 	end)
 	return ids
@@ -2769,17 +2790,14 @@ M.report_deltas = function(p)
 	ensureBuild()
 	local mode, rows = weaponSetParam(p), array({})
 	local tab, stat = build.calcsTab, findPowerStat(p.stat)
-	local calc, base = nodeUtil.powerCalc(tab, stat)
+	local granted, depth = tab.mainEnv.grantedPassives or {}, tonumber(p.depth)
+	local calc, base
+	if not (IS_POE2 and p.tempest) then calc, base = nodeUtil.powerCalc(tab, stat) end
 	for _, id in ipairs(p.ids) do
 		local node = build.spec.nodes[id]
-		if node and (node.alloc == true) == p.cut then
-			local path = node.depends
-			if not node.alloc then path = withAllocMode(mode, build.spec.GetEffectiveAllocationPath, build.spec, node) or node.path end
-			local nodes, cost = { [node] = true }, 1
-			for _, other in pairs(path or {}) do
-				if not nodes[other] then nodes[other], cost = true, cost + 1 end
-			end
-			local row = { id = id, name = node.dn or node.name, cost = node.isFreeAllocate and 0 or cost, set = node.allocMode or 0 }
+		local nodes, cost = nodeUtil.reportPath(node, p.cut, mode, depth, granted)
+		if nodes then
+			local row = { id = id, name = node.dn or node.name, cost = cost, set = node.allocMode or 0 }
 			if IS_POE2 and p.tempest then
 				row.delta = __tempest.delta(build, node, mode, p.path and cost > 1 and nodes or nil)
 			else

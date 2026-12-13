@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { displayDelta, displayRelative, groups, metricHeat, metrics, perPoint, reportGroups, sortMetrics } from "./tempest";
+import { displayDelta, displayRelative, groups, metricHeat, metrics, perPoint, rankImpacts, reportGroups, sortMetrics } from "./tempest";
 
 const slam = metrics.find((m) => m.key === "iceOnSlam")!;
 
@@ -52,10 +52,33 @@ test("changing the metric reuses node deltas and highlights only favourable chan
   ];
   const hits = metricHeat(slam, rows);
   assert.deepEqual(Object.keys(hits.nodes), ["1", "3"]);
-  assert.equal(hits.max.singleStat, 60);
+  assert.equal(hits.max.singleStat, 22.5);
+  assert.equal(hits.nodes[3].s, 15);
   const cooldown = metricHeat(metrics.find((m) => m.key === "cooldown")!, rows);
   assert.deepEqual(Object.keys(cooldown.nodes), ["2"]);
   assert.equal(cooldown.nodes[2].s, 0.1);
   assert.equal(cooldown.max.singleStat, 0.1);
   assert.equal(rows[1].delta.cooldown, -0.1);
+});
+
+function row(id: number, cost: number, iceOnSlam: number, cooldown = 0) {
+  return { id, cost, name: String(id), set: 0, delta: { iceOnSlam, cooldown } };
+}
+
+test("Add ranks the full gain per point, with shorter routes first for ties", () => {
+  const rows = [row(1, 10, 120), row(2, 2, 30), row(3, 1, 15), row(4, 11, 990), row(5, 0, 300)];
+  assert.deepEqual(rankImpacts(rows, slam, 10).map((r) => r.id), [3, 2, 1]);
+  assert.deepEqual(rankImpacts(rows, slam, 1).map((r) => r.id), [3]);
+  assert.deepEqual(rankImpacts(rows, slam, null).map((r) => r.id), [4, 3, 2, 1]);
+});
+
+test("Cut ranks the least sacrifice per point and filters zeroes for the selected metric", () => {
+  const rows = [
+    row(1, 1, -7, 0.02), row(2, 10, -20, 0.03), row(3, 11, -1), row(4, 2, 0, 0.01),
+    row(5, 1, -0.00000001), row(6, 5, -25), row(7, 3, 9),
+  ];
+  assert.deepEqual(rankImpacts(rows, slam, 10).map((r) => r.id), [7, 2, 6, 1]);
+  const cooldown = metrics.find((m) => m.key === "cooldown")!;
+  assert.deepEqual(rankImpacts(rows, cooldown, 10).map((r) => r.id), [2, 4, 1]);
+  assert.deepEqual(rankImpacts(rows, cooldown, 1).map((r) => r.id), [1]);
 });

@@ -1,43 +1,31 @@
 <script lang="ts">
   import type { WeaponSetMode } from "$lib/engine.svelte";
   import { ImpactScan, type ImpactRow } from "$lib/tree/impact.svelte";
-  import { change, display, displayDelta, displayRelative, perPoint, sortMetrics, tone, type Metric } from "$lib/tempest";
+  import { change, display, displayDelta, displayRelative, rankImpacts, sortMetrics, tone, type Metric } from "$lib/tempest";
   import { build } from "$lib/state/build.svelte";
 
   let { metric, additions, cut, depth, weaponSet, stat, jump, preview }: {
     metric: Metric | null; additions: ImpactScan; cut: boolean; depth: number | null; weaponSet: WeaponSetMode; stat: string | null;
     jump: (id: number) => void; preview: (row: ImpactRow | null, points?: number) => void;
   } = $props();
-  let path = $state(false);
   const tempest = $derived(metric !== null);
-  const useAdditions = $derived(tempest && !cut && !path);
-  const separate = new ImpactScan(() => useAdditions ? null : {
-    cut, depth: cut ? null : depth, stat: tempest ? null : stat, weaponSet, tempest, path, rev: build.rev,
+  const refunds = new ImpactScan(() => !cut ? null : {
+    cut, depth, stat: tempest ? null : stat, weaponSet, tempest, path: true, rev: build.rev,
   });
-  const scan = $derived(useAdditions ? additions : separate);
+  const scan = $derived(cut ? refunds : additions);
   let leaf = $state(false);
   let sort = $state("offence");
   const choices = $derived<Metric[]>(tempest ? sortMetrics : stat ? [{ key: "power", label: stat, digits: 3 }] :
     [{ key: "offence", label: "Offence", unit: "%", digits: 2 }, { key: "defence", label: "Defence", unit: "%", digits: 2 }]);
   const selected = $derived(metric ?? choices.find((m) => m.key === sort) ?? choices[0]);
-  const average = $derived(tempest && path);
-  function score(row: ImpactRow) {
-    return perPoint(change(selected, row.delta), average ? row.cost : 1);
-  }
+  const ranked = $derived(rankImpacts(scan.rows, selected, leaf ? 1 : depth));
   function formatDiff(m: Metric, value: number, points: number) {
-    if (!tempest) return display(m, value, true);
-    if (!value) return "0";
+    if (!tempest) return display(m, value / points, true);
     return displayDelta(m, value, points) + " (" + displayRelative(value, build.sidebar?.metrics?.[m.key], points) + ")";
   }
-  const ranked = $derived.by(() => {
-    const sign = selected.lower ? -1 : 1;
-    return scan.rows.filter((r) => !leaf || r.cost === 1).sort((a, b) =>
-      sign * (score(b) - score(a)) || a.cost - b.cost || a.id - b.id);
-  });
-
   $effect(() => {
     scan;
-    path;
+    leaf;
     cut;
     build.rev;
     weaponSet;
@@ -55,18 +43,17 @@
       {#each choices as m}<option value={m.key}>{m.label}</option>{/each}
     </select>
   {/if}
-  <label><input type="checkbox" bind:checked={path} /> {cut ? "Include dependents" : "Include path"}</label>
   <label><input type="checkbox" bind:checked={leaf} /> 1 pt only</label>
 </div>
-<div class="caption">{cut ? "Change on refund" : "Change on allocation"} · {average ? "Average per point" : path ? "Whole path" : "Node alone"} · {scan.done}/{scan.total}</div>
+<div class="caption">{cut ? "Least loss per point · includes dependents" : "Highest gain per point · includes path"} · {scan.done}/{scan.total}</div>
 <div class="listing">
   {#each ranked as row (row.id)}
     {@const diff = change(selected, row.delta)}
-    {@const points = average ? row.cost : 1}
+    {@const points = row.cost}
     <button class="result" onclick={() => jump(row.id)} onmouseenter={() => preview(row, points)} onmouseleave={() => preview(null)} onfocus={() => preview(row, points)} onblur={() => preview(null)}>
       <span class="name">{row.name} {row.set ? "· " + "I".repeat(row.set) : ""}</span>
       <strong style:color={tone(selected, diff)}>{formatDiff(selected, diff, points)}</strong>
-      <span class="cost" title="Points in the complete path, including dependent nodes">{row.cost ? row.cost + " pt" : "Free"}</span>
+      <span class="cost" title="Points in the complete path, including dependent nodes">{points} pt</span>
       <span class="details">
         {#each choices as m}
           {@const d = change(m, row.delta)}
@@ -76,7 +63,7 @@
     </button>
   {/each}
   {#if scan.error}<div class="caption">{scan.error}</div>
-  {:else if !ranked.length && scan.done === scan.total}<div class="caption">No matching passives</div>{/if}
+  {:else if !ranked.length && scan.done === scan.total}<div class="caption">No matching passives change {selected.label}</div>{/if}
 </div>
 
 <style>

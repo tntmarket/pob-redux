@@ -43,6 +43,7 @@ export interface TNode {
   flavour: string | null;
   /** PoE2 1.0 campaign rewards: where the reward is earned. */
   reminder: string[] | null;
+  isCampaignReward?: boolean;
   switchable: boolean;
   isAttribute: boolean;
   isVariant: boolean;
@@ -161,6 +162,7 @@ interface RawNode {
   classesStart?: string[];
   flavourText?: string;
   reminderText?: string[];
+  isCampaignReward?: boolean;
   aliasPassiveSocket?: string;
   nodeOverlay?: NodeOverlay;
   activeEffectImage?: string;
@@ -464,6 +466,7 @@ export function parseTree(version: string, json: string): TreeModel {
       links: [],
       flavour: rn.flavourText ?? null,
       reminder: rn.reminderText?.length ? rn.reminderText : null,
+      isCampaignReward: rn.isCampaignReward,
       switchable: rn.isSwitchable === true,
       isAttribute: rn.isAttribute === true,
       isVariant: rn.isMultipleChoiceVariant === true,
