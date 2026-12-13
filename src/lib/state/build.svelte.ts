@@ -55,7 +55,7 @@ export type ViewId = CoreView | "import" | (string & {});
 class BuildStore {
   info = $state<BuildInfo | null>(null);
   sidebar = $state<Sidebar | null>(null);
-  metricPreview = $state.raw<{ delta: Record<string, number>; cut: boolean; name: string } | null>(null);
+  metricPreview = $state.raw<{ delta: Record<string, number>; cut?: boolean; name: string } | null>(null);
   tree = $state<TreeState | null>(null);
   skills = $state<Skills | null>(null);
   specs = $state<SpecInfo[]>([]);

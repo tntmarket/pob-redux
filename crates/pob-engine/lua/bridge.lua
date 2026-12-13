@@ -175,6 +175,8 @@ local function tooltipPayload(tt)
 			center = l.center == true,
 			sep = (l.separatorImage ~= nil or l.text == nil) and true or false,
 			font = opt(l.font),
+			metrics = l.metrics,
+			metricLabel = l.metricLabel,
 		}
 	end
 	return {
@@ -2518,6 +2520,7 @@ M.node_compare = function(p)
 		granted = granted,
 		pathCount = #path,
 		metrics = IS_POE2 and __tempest.delta(build, node, mode, nil, granted) or nil,
+		pathMetrics = IS_POE2 and pathOutput and not granted and __tempest.delta(build, node, mode, pathNodes) or nil,
 		changes = count,
 		lines = lines,
 		rev = build.outputRevision,
@@ -6486,6 +6489,9 @@ M.item_tooltip = function(p)
 	end
 	local tt = new("Tooltip"):Tooltip()
 	local prevDiff = build.itemsTab.showStatDifferences
+	if IS_POE2 and (p.statDifferences == true or (p.statDifferences == nil and prevDiff)) then
+		__tempest.attachTooltip(build, tt, item, p.slotName)
+	end
 	if p.statDifferences ~= nil then
 		build.itemsTab.showStatDifferences = p.statDifferences == true
 	end

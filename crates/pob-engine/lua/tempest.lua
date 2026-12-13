@@ -63,17 +63,28 @@ local function requirements(env, result)
 	end
 end
 
-local function snapshot(build, ctx, set, add, remove)
+local function snapshot(build, ctx, set, add, remove, itemChange)
 	local groups, calcs = ctx.groups, build.calcsTab.calcs
 	local result = {}
-	local function run(id, index, defence)
+	local function run(id, index, defence, onSlam)
 		local group = groups[id]
 		if not group then return {} end
-		local env = calcs.initEnv(build, "CALCULATOR", {
-			mainSocketGroup = group, weaponSet = set, skipWeaponSetContexts = true,
+		-- During a footstep the hurl supplies the attack weapon, while only
+		-- shared and III passives apply. Also retain the original set I result
+		-- so the two timing hypotheses can be compared without double dipping.
+		local weapon = onSlam and 1 or set
+		local opts = {
+			mainSocketGroup = group, weaponSet = weapon, skipWeaponSetContexts = true,
+			passiveWeaponSet = set,
 			activeSkillIndex = index or 1, statSets = { SnipePlayer = 3 },
 			addNodes = add, removeNodes = remove,
-		})
+		}
+		if itemChange and (not itemChange.weaponSet or itemChange.weaponSet == weapon) then
+			opts.repSlotName, opts.repItem = itemChange.repSlotName, itemChange.repItem
+			opts.toggleFlask, opts.toggleCharm = itemChange.toggleFlask, itemChange.toggleCharm
+		end
+		local env = calcs.initEnv(build, "CALCULATOR", opts)
+		if onSlam then env.modDB:NewMod("Condition:Moving", "FLAG", true, "Stampede") end
 		phase(env, id, groups)
 		calcs.perform(env, not defence)
 		local skill, o = env.player.mainSkill, env.player.output
@@ -103,17 +114,18 @@ local function snapshot(build, ctx, set, add, remove)
 			result[element .. "Total"] = o[element .. "ResistTotal"]
 		end
 		result.radius = run("MutewindTempestPlayer", 2).AreaOfEffectRadiusMetres
+		result.iceOnSlam = run("MutewindTempestPlayer", 2, false, true).AverageDamage
 	end
 	return result
 end
 
-local function project(build, ctx, mode, add, remove)
+local function project(build, ctx, mode, add, remove, itemChange)
 	local metrics = {}
 	for set = 1, 3 do
 		local row = ctx.snapshots[set]
 		if not row or mode == 0 or mode == set then
-			row = snapshot(build, ctx, set, add, remove)
-			if not add and not remove then ctx.snapshots[set] = row end
+			row = snapshot(build, ctx, set, add, remove, itemChange)
+			if not add and not remove and not itemChange then ctx.snapshots[set] = row end
 		end
 		for key, value in pairs(row) do
 			if metrics[key] then
@@ -133,6 +145,22 @@ function T.values(build)
 	return ctx.base
 end
 
+local function difference(base, nextValues)
+	local delta = {}
+	for k, v in pairs(base) do
+		-- Removing a required weapon can leave its skill without a damage
+		-- output. It no longer contributes a hit. A missing cooldown is not
+		-- a zero-second cooldown, so don't report that as an improvement.
+		local after = nextValues[k]
+		if after then
+			delta[k] = after - v
+		elseif k ~= "cooldown" then
+			delta[k] = -v
+		end
+	end
+	return delta
+end
+
 function T.delta(build, node, mode, nodes, granted)
 	local base = T.values(build)
 	if not base then return end
@@ -146,12 +174,59 @@ function T.delta(build, node, mode, nodes, granted)
 	local group = build.skillsTab.socketGroupList[cached.groups.MutewindTempestPlayer]
 	local source = tonumber((group.source or ""):match("^Tree:(%d+)$"))
 	if cut and source and affected[build.spec.nodes[source]] then
-		nextValues.ice, nextValues.radius = 0, 0
+		nextValues.ice, nextValues.iceOnSlam, nextValues.radius = 0, 0, 0
 	end
-	local delta = {}
-	for k, v in pairs(base) do
-		if nextValues[k] then delta[k] = nextValues[k] - v end
+	return difference(base, nextValues)
+end
+
+-- A main-hand replacement in I affects both Burst calculations. Supplying
+-- repItem only in the relevant set prevents a two-hander from displacing
+-- the bow's quiver or the Stampede shield in the other snapshots.
+function T.itemDelta(build, change)
+	local base = T.values(build)
+	if not base then return end
+	local slot = change.repSlotName and build.itemsTab.slots[change.repSlotName]
+	change.weaponSet = slot and slot.weaponSet
+	local mode = change.weaponSet
+	if not mode or mode == 1 then mode = 0 end
+	return difference(base, project(build, cached, mode, nil, nil, change))
+end
+-- Prefer the actual equipped slot, even if PoB is currently showing a
+-- different skill/set. For loose weapons choose the matching role. PoB
+-- still enumerates its valid comparison slots for rings, jewels, etc.
+function T.comparisonSlot(build, item, requested)
+	local tab = build.itemsTab
+	if requested and tab.slots[requested] and tab:IsItemValidForSlot(item, requested) then
+		return tab.slots[requested]
 	end
-	return delta
+	for _, slot in ipairs(tab.orderedSlots) do
+		if tab.items[slot.selItemId] == item then return slot end
+	end
+	local name
+	if item.type == "Bow" then name = "Weapon 1 Swap"
+	elseif item.type == "Quiver" then name = "Weapon 2 Swap"
+	elseif item.type == "Shield" then name = "Weapon 2 Set 3"
+	elseif item.base.weapon then name = item.base.tags.onehand and "Weapon 1 Set 3" or "Weapon 1"
+	end
+	local slot = name and tab.slots[name]
+	if slot and slot.weaponSet <= tab:GetWeaponSetCount() and tab:IsItemValidForSlot(item, name) then return slot end
+end
+
+function T.attachTooltip(build, tt, item, requested)
+	if not T.values(build) then return end
+	tt.tempestSlot = T.comparisonSlot(build, item, requested)
+	tt.tempestCompare = function(change, header)
+		local slot = change.repSlotName and build.itemsTab.slots[change.repSlotName]
+		local removing = slot and not change.repItem
+		local label = slot and (slot.label or slot.slotName)
+		if slot and slot.weaponSet then
+			label = (slot.slotName:match("^Weapon 1") and "Main hand " or "Off hand ") .. string.rep("I", slot.weaponSet)
+		end
+		tt:AddLine(14, header)
+		local line = tt.lines[#tt.lines]
+		line.metrics = T.itemDelta(build, change)
+		line.metricLabel = label and ((removing and "Remove " or "Equip ") .. label)
+			or (header:find("Deactivating") and "Deactivate" or "Activate")
+	end
 end
 return T

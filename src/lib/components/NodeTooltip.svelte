@@ -1,5 +1,9 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import KeyMetricDiff from "./KeyMetricDiff.svelte";
+  import { build } from "$lib/state/build.svelte";
+  import { ui } from "$lib/state/ui.svelte";
+  import { engine } from "$lib/engine.svelte";
   import type { NodeCompare } from "$lib/engine.svelte";
   import type { TNode } from "$lib/tree/model";
   import PobText from "$lib/components/PobText.svelte";
@@ -59,6 +63,23 @@
     /** Left side of the footer; the node id sits right. */
     foot?: Snippet;
   } = $props();
+  // The tree supplies its own cached comparison, including its current
+  // weapon mode. Overview and breakdown tooltips only supply a node.
+  let fixedDiff = $state.raw<NodeCompare | null>(null);
+  const comparison = $derived(diff ?? fixedDiff);
+  $effect(() => {
+    fixedDiff = null;
+    if (!fixed || !ui.treeStatDiff || !build.sidebar?.metrics || diff) return;
+    const id = node.id;
+    const rev = build.rev;
+    let live = true;
+    const timer = window.setTimeout(() => {
+      engine.nodeCompare(id).then((result) => {
+        if (live && build.rev === rev) fixedDiff = result;
+      }).catch(() => {});
+    }, 150);
+    return () => { live = false; clearTimeout(timer); };
+  });
   const locKeywords = $derived(gameLocale.keywords(keywords));
 </script>
 
@@ -122,12 +143,20 @@
   {#if blocked}
     <div class="tip-warn">{blocked}</div>
   {/if}
-  {#if diff}
+  {#if comparison}
+    {@const removing = comparison.allocated || comparison.granted}
     <div class="tip-diff">
-      {#if diff.changes === 0}
+      {#if comparison.metrics}
+        <KeyMetricDiff delta={comparison.metrics} action={removing ? "Remove node" : "Add node"} />
+        {#if comparison.pathMetrics}
+          <KeyMetricDiff delta={comparison.pathMetrics} action={(removing ? "Remove branch" : "Add path") + " · " + comparison.pathCount + " pt"} />
+        {/if}
+      {/if}
+      {#if !comparison.metrics && comparison.changes === 0}
         <div class="dim">{m.tree_no_changes()}</div>
-      {:else}
-        {#each diff.lines as l}
+      {:else if comparison.changes}
+        {#if comparison.metrics}<div class="dim">Selected skill and global configuration</div>{/if}
+        {#each comparison.lines as l}
           <div class:head={l.head}><PobText text={tooltipLine(l.text)} /></div>
         {/each}
       {/if}

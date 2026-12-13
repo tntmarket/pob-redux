@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { build } from "$lib/state/build.svelte";
+  import KeyMetricDiff from "./KeyMetricDiff.svelte";
   import type { Tooltip, TooltipHeader, TooltipLine } from "$lib/engine.svelte";
   import ItemFrame from "./ItemFrame.svelte";
   import PobText from "./PobText.svelte";
@@ -88,6 +90,16 @@
     return () => { observer.disconnect(); window.removeEventListener("resize", place); };
   });
 
+  // Only mirror an unambiguous comparison. A loose ring can have two
+  // replacement choices and each gets its own block inside the tooltip.
+  $effect(() => {
+    const comparisons = lines.filter((line) => line.metrics);
+    if (comparisons.length !== 1 || !comparisons[0].metrics) return;
+    const preview = { delta: comparisons[0].metrics, name: comparisons[0].metricLabel ?? "Item change" };
+    build.metricPreview = preview;
+    return () => { if (build.metricPreview === preview) build.metricPreview = null; };
+  });
+
   function style(l: TooltipLine): string {
     if (compact) {
       if (l.size >= 20) return "font-size:12px;font-weight:600";
@@ -132,6 +144,7 @@
       {:else}
         <div class="line" class:center={l.center} style={style(l)}><PobText text={tooltipLine(l.text)} /></div>
       {/if}
+      {#if l.metrics}<KeyMetricDiff delta={l.metrics} action={l.metricLabel ?? "Item change"} />{/if}
     {/each}
   </div>
 {/if}

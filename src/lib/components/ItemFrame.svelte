@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KeyMetricDiff from "./KeyMetricDiff.svelte";
   import { convertFileSrc } from "@tauri-apps/api/core";
   import type { Tooltip, TooltipHeader, TooltipLine } from "$lib/engine.svelte";
   import { game } from "$lib/state/game.svelte";
@@ -95,6 +96,7 @@
       {:else}
         <div class="line" class:center={l.center} class:note={l.size <= 14} style={lineStyle(l)}><PobText text={tooltipLine(l.text, header, false)} /></div>
       {/if}
+      {#if l.metrics}<KeyMetricDiff delta={l.metrics} action={l.metricLabel ?? "Item change"} />{/if}
       {#if itemArt && !compact && i === split.artAfter}
         <ItemArt item={itemArt} />
       {/if}

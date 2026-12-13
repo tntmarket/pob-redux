@@ -1,0 +1,112 @@
+diff --git a/src/Classes/ItemsTab.lua b/src/Classes/ItemsTab.lua
+--- a/src/Classes/ItemsTab.lua
++++ b/src/Classes/ItemsTab.lua
+@@ -4224,6 +4224,13 @@
+ 		return
+ 	end
+ 	local calcFunc, calcBase = self.build.calcsTab:GetMiscCalculator()
++	local function compare(change, output, header)
++		if tooltip.tempestCompare then
++			tooltip.tempestCompare(change, header)
++			header = "^8Selected skill and global configuration"
++		end
++		self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header)
++	end
+ 	if base.flask then
+ 		-- Special handling for flasks
+ 		local stats = { }
+@@ -4407,14 +4414,15 @@
+ 				tooltip:AddLine(14, stat)
+ 			end
+ 		end
+-		local output = calcFunc({ toggleFlask = item })
++		local change = { toggleFlask = item }
++		local output = calcFunc(change)
+ 		local header
+ 		if self.build.calcsTab.mainEnv.flasks[item] then
+ 			header = "^7Deactivating this flask will give you:"
+ 		else
+ 			header = "^7Activating this flask will give you:"
+ 		end
+-		self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header)
++		compare(change, output, header)
+ 	elseif base.charm then
+ 		-- Special handling for charms
+ 		local stats = { }
+@@ -4442,14 +4450,15 @@
+ 				tooltip:AddLine(14, stat)
+ 			end
+ 		end
+-		local output = calcFunc({ toggleCharm = item })
++		local change = { toggleCharm = item }
++		local output = calcFunc(change)
+ 		local header
+ 		if self.build.calcsTab.mainEnv.charms[item] then
+ 			header = "^7Deactivating this charm will give you:"
+ 		else
+ 			header = "^7Activating this charm will give you:"
+ 		end
+-		self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header)
++		compare(change, output, header)
+ 	else
+ 		self:UpdateSockets()
+ 		-- Build sorted list of slots to compare with
+@@ -4480,7 +4489,14 @@
+ 					compareSlot.label or compareSlot.slotName,
+ 					selItem and "\n(replacing " .. colorCodes[selItem.rarity] .. selItem.name .. "^7)" or "")
+ 			end
+-			self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header)
++			compare({ repSlotName = compareSlot.slotName, repItem = item ~= selItem and item or nil }, output, header)
++		end
++
++		-- Use the exact equipped slot for multi-set comparisons. Remapping it
++		-- to the selected skill's set would compare a bow to the throwing mace.
++		if tooltip.tempestSlot then
++			addCompareForSlot(tooltip.tempestSlot)
++			return
+ 		end
+ 
+ 		-- if we have a specific slot to compare to, and the user has "Show
+diff --git a/src/Modules/CalcSetup.lua b/src/Modules/CalcSetup.lua
+--- a/src/Modules/CalcSetup.lua
++++ b/src/Modules/CalcSetup.lua
+@@ -365,7 +365,7 @@
+ 		if mod.name == "JewelSmallPassiveSkillEffect" then
+ 			for _, modCriteria in ipairs(mod) do
+ 				if modCriteria.type == "Condition" and modCriteria.var and modCriteria.var:match("^WeaponSet") then
+-					if tonumber(modCriteria.var:match("(%d)")) == env.weaponSet then
++					if tonumber(modCriteria.var:match("(%d)")) == (env.override.passiveWeaponSet or env.weaponSet) then
+ 						localSmallIncEffect = mod.value
+ 					end
+ 					hasWSCondition = true
+@@ -378,7 +378,7 @@
+ 		if mod.name == "JewelNotablePassiveSkillEffect" then
+ 			for _, modCriteria in ipairs(mod) do
+ 				if modCriteria.type == "Condition" and modCriteria.var and modCriteria.var:match("^WeaponSet") then
+-					if tonumber(modCriteria.var:match("(%d)")) == env.weaponSet then
++					if tonumber(modCriteria.var:match("(%d)")) == (env.override.passiveWeaponSet or env.weaponSet) then
+ 						localNotableIncEffect = mod.value
+ 					end
+ 					hasWSCondition = true
+@@ -1184,7 +1184,9 @@
+ 	end
+ 
+ 	-- add Conditional WeaponSet# base on weapon set from item
+-	modDB:NewMod("Condition:WeaponSet" .. env.weaponSet, "FLAG", true, "Weapon Set")
++	-- A thrown weapon can deal a hit after swapping. Keep its weapon data
++	-- and evaluate a single set of passives at the time of the trigger.
++	modDB:NewMod("Condition:WeaponSet" .. (override.passiveWeaponSet or env.weaponSet), "FLAG", true, "Weapon Set")
+ 
+ 	local weaponFlagState = {
+ 		giantsBlood = nodesModsList:Flag(nil, "GiantsBlood") or modDB:Flag(nil, "GiantsBlood") or false,
+diff --git a/src/Modules/CalcOffence.lua b/src/Modules/CalcOffence.lua
+--- a/src/Modules/CalcOffence.lua
++++ b/src/Modules/CalcOffence.lua
+@@ -715,6 +715,7 @@
+ 	if thrownCold > 0 and (effectId == "MutewindTempestSnowballPlayer" or effectId == "StampedePlayer" or env.configInput.conditionThrownWeapon) then
+ 		local items = env.build.itemsTab
+ 		local item = items.items[items.slots["Weapon 1"].selItemId]
++		if env.override.repSlotName == "Weapon 1" then item = env.override.repItem end
+ 		local weapon = item and item.weaponData and item.weaponData[1]
+ 		if weapon then
+ 			for _, bound in ipairs({ "ColdMin", "ColdMax" }) do

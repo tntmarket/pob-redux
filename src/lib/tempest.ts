@@ -3,10 +3,11 @@ import type { Metrics } from "./engine.svelte";
 export type Metric = { key: string; label: string; unit?: string; digits?: number; lower?: boolean; hint?: string };
 export const groups: { title: string; rows: Metric[] }[] = [
   { title: "I · Hurl", rows: [
-    { key: "ice", label: "Ice Burst avg. hit", digits: 1, hint: "Average per burst on Unstable Ground, without the mark buff." },
+    { key: "ice", label: "Ice Burst · hurl", digits: 1, hint: "If passives are fixed on throw. One burst with set I weapon and passives, using the configured movement state." },
     { key: "cooldown", label: "Tempest cooldown", unit: "s", digits: 3, lower: true },
   ] },
   { title: "III · Stampede", rows: [
+    { key: "iceOnSlam", label: "Ice Burst · slam", digits: 1, hint: "Estimate for a new burst while moving. Set I supplies the thrown weapon and set III supplies the passives. Compare with the hurl estimate. These are alternatives." },
     { key: "speed", label: "Movement speed", unit: "%" },
     { key: "radius", label: "Burst radius", unit: " m", digits: 1, hint: "Ice Burst area with the mace and shield equipped." },
   ] },

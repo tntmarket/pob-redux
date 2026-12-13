@@ -2,6 +2,23 @@
 
 Key Metrics replaces the sidebar skill picker when a build has an enabled Tempest of the Snowy Peaks. Other builds retain the skill picker. The regular Offence and Defence cards still follow the editor selection and global configuration. They can differ from the role-specific values above them.
 
+## Reading hover comparisons
+
+Use **Ctrl+D** to toggle stat differences on the Items or Tree tab. With differences enabled, a tooltip shows each changed key metric, its signed delta and the resulting value. The usual selected-skill comparison follows. Passives with more than one point in their path also show a separate branch or path estimate. A single item comparison also previews the change in the sidebar. Loose rings may have multiple replacement choices, displayed separately in the tooltip.
+
+Equipped items are compared in their actual slots. For a loose weapon with no destination selected, the default comparison uses set I for two-handed melee, set II for bows and quivers, and set III for one-handed melee and shields.
+
+## Burst timing
+
+The [Tempest skill text](https://poe2db.tw/us/Tempest_of_the_Snowy_Peaks) identifies the thrown weapon as the source of damage. It does not specify when a new burst reads weapon-set passives. The [weapon set glossary](https://poe2db.tw/us/Weapon_Sets) describes most lingering effects as tied to their original set. This leaves a question about the separate triggered hit.
+
+The **Ice Burst · hurl** and **Ice Burst · slam** entries are alternative predictions for a single burst. Do not add them together.
+
+- **Hurl** uses the throwing weapon and set I passives, with movement taken from Configuration.
+- **Slam** keeps the set I attack weapon, uses shared and set III passives, and assumes movement during a Stampede footstep. It excludes set I passives. It does not replace the weapon damage with the set III mace or import the shield's offensive modifiers. The final stationary impact may behave differently.
+
+The power report defaults to the slam estimate. Select the hurl estimate to compare how the alternative assumption changes passive rankings.
+
 ## Using the tree
 
 Hover a node to preview its individual effect. The active tree allocation mode determines which weapon sets a new node affects. For an existing node, its assignment determines which sets lose it.
@@ -18,12 +35,12 @@ A zero means no measured change for that metric. Myriad Flurry changes how many 
 
 | Set | Calculation |
 | --- | --- |
-| I | Average damage of one Ice Burst and cooldown of its parent Tempest skill. Mountain's Favour reads the local cold range on the set I weapon before physical conversion. The clear combo assumes the target stands on Unstable Ground if linked. |
+| I | The hurl estimate and cooldown of the parent Tempest skill. Mountain's Favour reads the local cold range on the set I weapon before physical conversion. The clear combo assumes the target stands on Unstable Ground if linked. |
 | II | Snipe uses one Icy Blast on a frozen enemy with 30% extra cold once. Barrage enables the empowered condition. The number of repeats and freeze consumptions are outside this average. |
 | II | Freezing Salvo uses the configured enemy and the active Freezing Mark curse before the freeze. The projected percentage assumes full seals, all impact areas cover one enemy, and normal hit chance. It excludes the post-freeze damage buff. |
-| III | Stampede movement speed, Ice Burst radius, effective hit pool, block and resistances. Parentheses on defences show totals before caps. |
+| III | The slam estimate, Stampede movement speed, Ice Burst radius, effective hit pool, block and resistances. Parentheses on defences show totals before caps. |
 | All | Each attribute shows the largest item requirement across the three sets. Parentheses show the smallest surplus or largest deficit against each set's own requirements. Gems are excluded. |
 
 ## Development
 
-The calculation changes live in the PoE2 sync patch and the engine bridge. Reapply the checkout's patches with `cargo run -p pob-sync -- --source target/upstream/PathOfBuilding-PoE2` when the pinned upstream checkout is available locally. Test with `cargo test -p pob-engine --test tempest`, `bun run check` and `bun test src/lib`. The locale tests use the compressed packs in `target/locales`.
+The calculation changes live in the PoE2 sync patches and the engine bridge. Reapply the checkout's patches with `cargo run -p pob-sync -- --source target/upstream/PathOfBuilding-PoE2` when the pinned upstream checkout is available locally. Test with `cargo test -p pob-engine --test tempest`, `bun run check` and `bun test src/lib`. The locale tests use the compressed packs in `target/locales`.

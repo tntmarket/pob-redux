@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KeyMetricDiff from "./KeyMetricDiff.svelte";
   import type { Tooltip, TooltipLine } from "$lib/engine.svelte";
   import ItemFrame from "./ItemFrame.svelte";
   import PobText from "./PobText.svelte";
@@ -22,6 +23,7 @@
     {#each tt.lines as l}
       {#if l.sep}<div class="sep"></div>
       {:else}<div class="line" class:center={l.center} style={lineStyle(l)}><PobText text={tooltipLine(l.text)} /></div>{/if}
+      {#if l.metrics}<KeyMetricDiff delta={l.metrics} action={l.metricLabel ?? "Item change"} />{/if}
     {/each}
   </div>
 {/if}

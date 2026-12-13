@@ -46,7 +46,7 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
     assert_eq!(info["points"]["weaponSetCount"], 3);
     assert_eq!(
         call("get_tree_state", Value::Null)["weaponSet3Nodes"],
-        json!([44765])
+        json!([17077, 44765])
     );
     let original = save();
     let baseline = metrics();
@@ -100,7 +100,62 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
         path[0]["delta"]["ice"].as_f64(),
         baseline["ice"].as_f64().map(|v| -v)
     );
+    // While-moving damage on III changes the footstep model only. The
+    // fixture doesn't assume the player is always moving in Configuration.
+    let candidate = json!({"id":36114, "weaponSet":3});
+    let add = call("node_compare", candidate.clone());
+    let moving = add["metrics"]["iceOnSlam"].as_f64().unwrap();
+    assert!(moving > 0.);
+    assert_eq!(add["metrics"]["ice"], 0);
+    let remove = call("node_compare", json!({"id":17077,"weaponSet":1}));
+    assert!(remove["metrics"]["iceOnSlam"].as_f64().unwrap() < 0.);
+    assert_eq!(remove["metrics"]["ice"], 0);
+    assert_eq!(report[0]["delta"]["iceOnSlam"], 0);
+    let branch = call("node_compare", json!({"id":635}));
+    assert_eq!(branch["pathMetrics"], path[0]["delta"]);
+    let additions = call(
+        "report_deltas",
+        json!({"ids":[36114],"weaponSet":3,"cut":false,"tempest":true}),
+    );
+    assert_eq!(additions[0]["delta"], add["metrics"]);
+
+    let item_diff = |params: Value| {
+        call("item_tooltip", params)["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find_map(|line| line.get("metrics").cloned())
+            .unwrap_or(Value::Null)
+    };
+    let hammer = item_diff(json!({"itemId":1}));
+    let bow = item_diff(json!({"itemId":2}));
+    let shield = item_diff(json!({"itemId":4}));
+    assert!(hammer["ice"].as_f64().unwrap() < 0.);
+    assert!(hammer["iceOnSlam"].as_f64().unwrap() < 0.);
+    assert_eq!(hammer["block"], 0);
+    assert!(bow["snipe"].as_f64().unwrap() < 0.);
+    assert!(bow["freeze"].as_f64().unwrap() < 0.);
+    assert_eq!(bow["iceOnSlam"], 0);
+    assert!(shield["block"].as_f64().unwrap() < 0.);
+    assert!(shield["ehp"].as_f64().unwrap() < 0.);
+    assert!(item_diff(json!({"itemId":1,"statDifferences":false})).is_null());
+    let replacement =
+        "Rarity: RARE\nCold Test\nFanatic Greathammer\nImplicits: 0\nAdds 60 to 120 Cold Damage";
+    let preview = item_diff(json!({"raw":replacement}));
     assert_eq!(original, save(), "previews must not change the build");
+
+    call("tree_click", candidate);
+    let allocated = metrics();
+    let expected = baseline["iceOnSlam"].as_f64().unwrap() + moving;
+    assert!((allocated["iceOnSlam"].as_f64().unwrap() - expected).abs() < 1e-6);
+    assert_eq!(allocated["ice"], baseline["ice"]);
+    load(&EXAMPLE.replace("Adds 30 to 60", "Adds 60 to 120"));
+    let upgraded = metrics();
+    for key in ["ice", "iceOnSlam"] {
+        let predicted = baseline[key].as_f64().unwrap() + preview[key].as_f64().unwrap();
+        assert!((upgraded[key].as_f64().unwrap() - predicted).abs() < 1e-6);
+    }
+    load(EXAMPLE);
 
     for set in [3, 2, 1] {
         let slots = call("set_weapon_set", json!({"set":set}));

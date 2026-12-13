@@ -1112,6 +1112,7 @@ export interface HoverInfo {
 
 export interface NodeCompare {
   metrics?: Metrics;
+  pathMetrics?: Metrics;
   id: number;
   allocated: boolean;
   granted: boolean;
@@ -1338,6 +1339,8 @@ export interface CalcMode {
 }
 
 export interface TooltipLine {
+  metrics?: Metrics;
+  metricLabel?: string;
   size: number;
   text: string;
   center: boolean;

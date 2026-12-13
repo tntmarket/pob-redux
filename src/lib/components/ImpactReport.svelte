@@ -14,7 +14,7 @@
   let error = $state("");
   let path = $state(false);
   let leaf = $state(false);
-  let sort = $state("");
+  let sort = $state("iceOnSlam");
   const choices = $derived<Metric[]>(tempest ? sortMetrics : stat ? [{ key: "power", label: stat, digits: 3 }] :
     [{ key: "offence", label: "Offence", unit: "%", digits: 2 }, { key: "defence", label: "Defence", unit: "%", digits: 2 }]);
   const selected = $derived(choices.find((m) => m.key === sort) ?? choices[0]);

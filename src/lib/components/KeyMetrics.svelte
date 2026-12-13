@@ -11,7 +11,7 @@
 
 <CardHead {open} title="Fixed weapon roles and combat phases. Offence below follows PoB's selected skill and global configuration." onclick={() => (open = !open)}>
   {#snippet name()}Key Metrics{/snippet}
-  {#snippet extra()}{preview ? (preview.cut ? "Cut " : "Add ") + preview.name : ""}{/snippet}
+  {#snippet extra()}{preview ? (preview.cut == null ? "" : preview.cut ? "Cut " : "Add ") + preview.name : ""}{/snippet}
 </CardHead>
 {#if open}
   <div class="metrics">

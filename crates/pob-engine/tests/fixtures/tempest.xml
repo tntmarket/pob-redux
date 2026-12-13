@@ -1,10 +1,10 @@
 <PathOfBuilding2>
   <Build targetVersion="0_1" characterLevelAutoMode="false" viewMode="TREE" level="90" className="Duelist" ascendClassName="Master at Arms" mainSocketGroup="2" />
   <Tree activeSpec="1">
-    <Spec classInternalId="3" ascendancyInternalId="Duelist1" treeVersion="1_0" classId="3" ascendClassId="1" nodes="62386,42459,635,38214,34463,50042,50986,59915,7741,42500,59881,54417,49657,58109,14340,26786,42250,16484,18923,17118,38814,39298,21274,56978,56608,15182,54818,59480,9737,42410,35739,61976,7526,43044,21495,31433,42794,11825,27500,26432,12890,42118,2408,35696,12253,52501,60700,44974,22533,26663,44765">
+    <Spec classInternalId="3" ascendancyInternalId="Duelist1" treeVersion="1_0" classId="3" ascendClassId="1" nodes="62386,42459,635,38214,34463,50042,50986,59915,7741,42500,59881,54417,49657,58109,14340,26786,42250,16484,18923,17118,38814,39298,21274,56978,56608,15182,54818,59480,9737,42410,35739,61976,7526,43044,21495,31433,42794,11825,27500,26432,12890,42118,2408,35696,12253,52501,60700,44974,22533,26663,44765,24922,17077">
       <WeaponSet1 nodes="35739"/>
       <WeaponSet2 nodes="44974"/>
-      <WeaponSet3 nodes="44765"/>
+      <WeaponSet3 nodes="44765,17077"/>
       <Overrides><VariantOverride effectId="19993" nodeId="635"/></Overrides>
     </Spec>
   </Tree>
