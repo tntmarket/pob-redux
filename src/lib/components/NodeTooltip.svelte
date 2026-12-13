@@ -149,7 +149,11 @@
       {#if comparison.metrics}
         <KeyMetricDiff delta={comparison.metrics} action={removing ? "Remove node" : "Add node"} />
         {#if comparison.pathMetrics}
-          <KeyMetricDiff delta={comparison.pathMetrics} action={(removing ? "Remove branch" : "Add path") + " · " + comparison.pathCount + " pt"} />
+          <KeyMetricDiff
+            delta={comparison.pathMetrics}
+            action={(removing ? "Remove branch" : "Add path") + " · " + comparison.pathCount + " pt"}
+            refundPoints={removing ? comparison.pathCount : undefined}
+          />
         {/if}
       {/if}
       {#if !comparison.metrics && comparison.changes === 0}

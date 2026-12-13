@@ -32,6 +32,13 @@ export function display(m: Metric, value: number, signed = false): string {
   const prefix = signed && value > 0 ? "+" : "";
   return prefix + value.toLocaleString("en-US", { maximumFractionDigits: digits }) + (m.unit ?? "");
 }
+// Only the signed change is averaged. The resulting stat uses the full refund.
+export function displayDelta(m: Metric, delta: number, refundPoints = 1): string {
+  if (refundPoints <= 1) return display(m, delta, true);
+  const average = delta / refundPoints;
+  const digits = Math.max(m.digits ?? 0, Math.abs(average) < 0.001 ? 6 : 1);
+  return display({ ...m, digits }, average, true) + "/pt";
+}
 export function change(m: Metric, delta?: Metrics): number {
   const v = delta?.[m.key] ?? 0;
   return Math.abs(v) < 0.0005 ? 0 : v;

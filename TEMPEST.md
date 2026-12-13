@@ -4,7 +4,7 @@ Key Metrics replaces the sidebar skill picker when a build has an enabled Tempes
 
 ## Reading hover comparisons
 
-Use **Ctrl+D** to toggle stat differences on the Items or Tree tab. With differences enabled, a tooltip shows each changed key metric, its signed delta and the resulting value. The usual selected-skill comparison follows. Passives with more than one point in their path also show a separate branch or path estimate. A single item comparison also previews the change in the sidebar. Loose rings may have multiple replacement choices, displayed separately in the tooltip.
+Use **Ctrl+D** to toggle stat differences on the Items or Tree tab. With differences enabled, a tooltip shows each changed key metric, its signed delta and the resulting value. The usual selected-skill comparison follows. For multi-point refunds, **Remove branch** shows the average change per point (`/pt`). The arrow shows the resulting value after removing the entire branch. **Add path** shows the total change for the path. A single item comparison also previews the change in the sidebar. Loose rings may have multiple replacement choices, displayed separately in the tooltip.
 
 Equipped items are compared in their actual slots. For a loose weapon with no destination selected, the default comparison uses set I for two-handed melee, set II for bows and quivers, and set III for one-handed melee and shields.
 
