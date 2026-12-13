@@ -144,6 +144,57 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
     let preview = item_diff(json!({"raw":replacement}));
     assert_eq!(original, save(), "previews must not change the build");
 
+    // Combatant is the Duelist version of Volatile Catalyst. Its shield
+    // condition follows the active offhand, not the thrown two-hander.
+    let combatant = json!({"id":11037, "weaponSet":3});
+    let add_shield_damage = call("node_compare", combatant.clone());
+    let gain = add_shield_damage["metrics"]["iceOnSlam"].as_f64().unwrap();
+    assert!(gain > 0.);
+    for key in ["ice", "snipe", "freeze"] {
+        assert_eq!(add_shield_damage["metrics"][key], 0);
+    }
+    let shield_nodes = call(
+        "report_deltas",
+        json!({"ids":[11037,52796],"weaponSet":3,"cut":false,"tempest":true}),
+    );
+    assert_eq!(shield_nodes[0]["name"], "Combatant");
+    assert_eq!(shield_nodes[0]["delta"], add_shield_damage["metrics"]);
+    let small_gain = shield_nodes[1]["delta"]["iceOnSlam"].as_f64().unwrap();
+    // PoB rounds the hit range before averaging the 10% and 20% cases.
+    assert!(small_gain > 0. && (gain - 2. * small_gain).abs() < 1.);
+    for set in [1, 2] {
+        let inactive = call("node_compare", json!({"id":11037,"weaponSet":set}));
+        assert_eq!(inactive["metrics"]["iceOnSlam"], 0);
+        assert_eq!(inactive["metrics"]["ice"], 0);
+    }
+    call("tree_click", combatant.clone());
+    let boosted = metrics();
+    let predicted = baseline["iceOnSlam"].as_f64().unwrap()
+        + add_shield_damage["pathMetrics"]["iceOnSlam"]
+            .as_f64()
+            .unwrap();
+    assert!((boosted["iceOnSlam"].as_f64().unwrap() - predicted).abs() < 1e-6);
+    let remove_shield = item_diff(json!({"itemId":4}));
+    assert!((remove_shield["iceOnSlam"].as_f64().unwrap() + gain).abs() < 1e-6);
+    assert_eq!(remove_shield["ice"], 0);
+    let without_shield = save()
+        .lines()
+        .filter(|line| !line.contains(r#"name="Weapon 2 Set 3""#))
+        .collect::<Vec<_>>()
+        .join("\n");
+    load(&without_shield);
+    assert!((metrics()["iceOnSlam"].as_f64().unwrap() - predicted + gain).abs() < 1e-6);
+    assert_eq!(call("node_compare", combatant)["metrics"]["iceOnSlam"], 0);
+    assert!(
+        (item_diff(json!({"itemId":4}))["iceOnSlam"]
+            .as_f64()
+            .unwrap()
+            - gain)
+            .abs()
+            < 1e-6
+    );
+    load(EXAMPLE);
+
     call("tree_click", candidate);
     let allocated = metrics();
     let expected = baseline["iceOnSlam"].as_f64().unwrap() + moving;

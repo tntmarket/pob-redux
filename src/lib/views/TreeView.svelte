@@ -176,7 +176,7 @@
           delta: diff.pathMetrics ?? diff.metrics,
           points: diff.pathMetrics ? diff.pathCount : undefined,
           cut: diff.allocated || diff.granted,
-          name: hover.name,
+          name: overrides[hover.id]?.name ?? hover.name,
         }
       : null);
     return () => { build.metricPreview = null; };
@@ -2770,11 +2770,14 @@
     const s = new Set<number>();
     for (const n of model.nodes.values()) {
       if (n.hidden || n.r <= 0) continue;
+      const override = overrides[n.id];
+      const name = override?.name ?? n.name;
+      const stats = override?.stats ?? n.stats;
       if (
-        n.name.toLowerCase().includes(q) ||
-        n.stats.some((t) => t.toLowerCase().includes(q)) ||
+        name.toLowerCase().includes(q) ||
+        stats.some((t) => t.toLowerCase().includes(q)) ||
         (n.isVariant && n.options?.some((o) => o.name.toLowerCase().includes(q) || o.stats.some((t) => t.toLowerCase().includes(q)))) ||
-        (loc && (loc.passive(n.name).toLowerCase().includes(q) || n.stats.some((t) => loc.statLine(t).toLowerCase().includes(q))))
+        (loc && (loc.passive(name).toLowerCase().includes(q) || stats.some((t) => loc.statLine(t).toLowerCase().includes(q))))
       ) {
         s.add(n.id);
       }

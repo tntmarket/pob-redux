@@ -66,6 +66,7 @@ end
 local function snapshot(build, ctx, set, add, remove, itemChange)
 	local groups, calcs = ctx.groups, build.calcsTab.calcs
 	local result = {}
+	local triggerOffHandType
 	local function run(id, index, defence, onSlam)
 		local group = groups[id]
 		if not group then return {} end
@@ -79,11 +80,18 @@ local function snapshot(build, ctx, set, add, remove, itemChange)
 			activeSkillIndex = index or 1, statSets = { SnipePlayer = 3 },
 			addNodes = add, removeNodes = remove,
 		}
+		if onSlam then opts.conditionOffHandType = triggerOffHandType end
 		if itemChange and (not itemChange.weaponSet or itemChange.weaponSet == weapon) then
 			opts.repSlotName, opts.repItem = itemChange.repSlotName, itemChange.repItem
 			opts.toggleFlask, opts.toggleCharm = itemChange.toggleFlask, itemChange.toggleCharm
 		end
 		local env = calcs.initEnv(build, "CALCULATOR", opts)
+		if set == 3 and not onSlam then
+			-- Use the resolved offhand, including shield swaps and removals.
+			-- Carry only the condition into the hit, never the shield's stats.
+			local offHand = env.player.itemList["Weapon 2"]
+			triggerOffHandType = offHand and offHand.type or false
+		end
 		if onSlam then env.modDB:NewMod("Condition:Moving", "FLAG", true, "Stampede") end
 		phase(env, id, groups)
 		calcs.perform(env, not defence)

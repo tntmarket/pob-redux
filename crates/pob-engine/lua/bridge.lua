@@ -2779,7 +2779,7 @@ M.report_deltas = function(p)
 			for _, other in pairs(path or {}) do
 				if not nodes[other] then nodes[other], cost = true, cost + 1 end
 			end
-			local row = { id = id, name = node.name, cost = node.isFreeAllocate and 0 or cost, set = node.allocMode or 0 }
+			local row = { id = id, name = node.dn or node.name, cost = node.isFreeAllocate and 0 or cost, set = node.allocMode or 0 }
 			if IS_POE2 and p.tempest then
 				row.delta = __tempest.delta(build, node, mode, p.path and cost > 1 and nodes or nil)
 			else

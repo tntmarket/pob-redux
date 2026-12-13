@@ -1,0 +1,22 @@
+diff --git a/src/Modules/CalcPerform.lua b/src/Modules/CalcPerform.lua
+--- a/src/Modules/CalcPerform.lua
++++ b/src/Modules/CalcPerform.lua
+@@ -472,8 +472,15 @@
+ 	-- Set conditions
+-	if (actor.itemList["Weapon 2"] and actor.itemList["Weapon 2"].type == "Shield") then
++	local offHand = actor.itemList["Weapon 2"]
++	local offHandType = offHand and offHand.type
++	-- A delayed hit can use the thrown weapon with the current set's
++	-- offhand conditions. False denotes an explicitly empty offhand.
++	if actor == env.player and env.override and env.override.conditionOffHandType ~= nil then
++		offHandType = env.override.conditionOffHandType
++	end
++	if offHandType == "Shield" then
+ 		condList["UsingShield"] = true
+-	elseif (actor.itemList["Weapon 2"] and actor.itemList["Weapon 2"].type == "Focus") then
++	elseif offHandType == "Focus" then
+ 		condList["UsingFocus"] = true
+-	elseif not actor.itemList["Weapon 2"] then
++	elseif not offHandType then
+ 		condList["OffHandIsEmpty"] = true
+ 	end

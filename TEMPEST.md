@@ -17,7 +17,7 @@ The [Tempest skill text](https://poe2db.tw/us/Tempest_of_the_Snowy_Peaks) identi
 The **Ice Burst · hurl** and **Ice Burst · slam** entries are alternative predictions for a single burst. Do not add them together.
 
 - **Hurl** uses the throwing weapon and set I passives, with movement taken from Configuration.
-- **Slam** keeps the set I attack weapon, uses shared and set III passives, and assumes movement during a Stampede footstep. It excludes set I passives. It does not replace the weapon damage with the set III mace or import the shield's offensive modifiers. The final stationary impact may behave differently.
+- **Slam** keeps the set I attack weapon, uses shared and set III passives, and assumes movement during a Stampede footstep. Offhand conditions use the item held in set III, so Combatant and Shield Damage apply while a shield is equipped there. The estimate excludes set I passives and the shield's own offensive modifiers. The final stationary impact may behave differently.
 
 ## Using the tree
 
