@@ -291,6 +291,61 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
             );
         }
     }
+
+    // Level 20 Overwhelming Presence gives 24% less elemental ailment
+    // threshold and 25% less stun threshold. Snipe damage stays constant.
+    let presence = EXAMPLE.replace(
+        "</SkillSet>",
+        r#"<Skill enabled="true" set1="true" set2="true" set3="true">
+            <Gem enabled="true" quality="0" nameSpec="Overwhelming Presence" level="20"/>
+          </Skill>
+        </SkillSet>"#,
+    );
+    let stampede_stun = || {
+        call("set_main_skill", json!({"index":1}));
+        call("get_stats", json!({"fields":["HeavyStunBuildupAvg"]}))["stats"]["HeavyStunBuildupAvg"]
+            .as_f64()
+            .unwrap()
+    };
+    load(EXAMPLE);
+    let base_stun = stampede_stun();
+    let base_freeze = baseline["freeze"].as_f64().unwrap();
+    load(&presence);
+    let active = metrics();
+    // PoB rounds the scaled threshold down to an integer.
+    let active_freeze = active["freeze"].as_f64().unwrap();
+    assert!((active_freeze / base_freeze - 1.0 / 0.76).abs() < 0.001);
+    assert_eq!(active["snipe"], baseline["snipe"]);
+    assert!((stampede_stun() / base_stun - 1.0 / 0.75).abs() < 0.001);
+
+    // Set II keeps the aura when Stampede is selected on set III.
+    call(
+        "set_socket_group",
+        json!({"index":7, "weaponSets":[false,true,false]}),
+    );
+    assert_eq!(stampede_stun(), base_stun);
+    assert_eq!(metrics()["freeze"], active["freeze"]);
+    call(
+        "set_gem",
+        json!({"groupIndex":7, "gemIndex":1, "quality":20}),
+    );
+    assert!(metrics()["freeze"].as_f64().unwrap() > active_freeze);
+    call(
+        "set_socket_group",
+        json!({"index":7, "weaponSets":[true,false,false]}),
+    );
+    assert_eq!(metrics()["freeze"], baseline["freeze"]);
+
+    // Compare at the same distance because accuracy also changes with range.
+    let distant_freeze = || {
+        call("set_config", json!({"var":"enemyDistance", "value":50}));
+        metrics()["freeze"].clone()
+    };
+    load(&presence);
+    let distant = distant_freeze();
+    load(EXAMPLE);
+    assert_eq!(distant, distant_freeze());
+
     call("new_build", json!({"name": "Ordinary"}));
     assert!(metrics().is_null());
 }

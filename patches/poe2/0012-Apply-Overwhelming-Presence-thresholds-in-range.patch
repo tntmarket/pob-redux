@@ -1,0 +1,31 @@
+diff --git a/src/Data/SkillStatMap.lua b/src/Data/SkillStatMap.lua
+--- a/src/Data/SkillStatMap.lua
++++ b/src/Data/SkillStatMap.lua
+@@ -1401,7 +1401,7 @@
+ -- Ailments
+-["skill_overwhelming_pressure_aura_enemy_ailment_threshold_+%"] = {
+-	mod("EnemyAilmentThreshold", "INC", nil, 0, 0, { type = "GlobalEffect", effectType = "AuraDebuff", effectName = "Overwhelming Presence" }, { type = "Limit", limit = 90, neg = true }),
+-},
+-["skill_overwhelming_pressure_aura_enemy_stun_threshold_+%"] = {
+-	mod("EnemyStunThreshold", "INC", nil, 0, 0, { type = "GlobalEffect", effectType = "AuraDebuff", effectName = "Overwhelming Presence" }, { type = "Limit", limit = 90, neg = true }),
++["skill_overwhelming_pressure_aura_enemy_ailment_threshold_+%_final"] = {
++	mod("EnemyAilmentThreshold", "MORE", nil, 0, 0, { type = "GlobalEffect", effectType = "AuraDebuff", effectName = "Overwhelming Presence" }, { type = "Limit", limit = 90, neg = true }),
++},
++["skill_overwhelming_pressure_aura_enemy_stun_threshold_+%_final"] = {
++	mod("EnemyStunThreshold", "MORE", nil, 0, 0, { type = "GlobalEffect", effectType = "AuraDebuff", effectName = "Overwhelming Presence" }, { type = "Limit", limit = 90, neg = true }),
+ },
+diff --git a/src/Modules/CalcPerform.lua b/src/Modules/CalcPerform.lua
+--- a/src/Modules/CalcPerform.lua
++++ b/src/Modules/CalcPerform.lua
+@@ -2371,5 +2371,10 @@
+ 		local skillCfg = activeSkill.skillCfg
+ 		for _, buff in ipairs(calcs.getSkillBuffs(env, activeSkill, skillModList)) do
+-			if buff.cond and not skillModList:GetCondition(buff.cond, skillCfg) then
++			-- A multi-set aura can come from another set's skill list. Check
++			-- the current player's Presence and the set being evaluated.
++			if buff.name == "Overwhelming Presence" and (not modDB:GetCondition("EnemyInPresence")
++				or (activeSkill.socketGroup and activeSkill.socketGroup["set" .. env.weaponSet] == false)) then
++				-- The enemy is outside the aura or the aura is off in this set.
++			elseif buff.cond and not skillModList:GetCondition(buff.cond, skillCfg) then
+ 				-- Nothing!
+ 			elseif buff.enemyCond and not enemyDB:GetCondition(buff.enemyCond) then

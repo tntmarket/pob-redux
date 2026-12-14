@@ -38,7 +38,7 @@ The report measures the selected metric. Myriad Flurry changes how many Tempests
 | --- | --- |
 | I | The hurl estimate and cooldown of the parent Tempest skill. Mountain's Favour reads the local cold range on the set I weapon before physical conversion. The clear combo assumes the target stands on Unstable Ground if linked. |
 | II | Snipe uses one Icy Blast on a frozen enemy with 30% extra cold once. Barrage enables the empowered condition. The number of repeats and freeze consumptions are outside this average. |
-| II | Freezing Salvo uses the configured enemy and the active Freezing Mark curse before the freeze. The projected percentage assumes full seals, all impact areas cover one enemy, and normal hit chance. It excludes the post-freeze damage buff. |
+| II | Freezing Salvo uses the configured enemy and the active Freezing Mark curse before the freeze. Overwhelming Presence lowers the enemy's ailment threshold when enabled on set II and the configured enemy distance is within your Presence radius. The projected percentage assumes full seals, all impact areas cover one enemy, and normal hit chance. It excludes the post-freeze damage buff. |
 | III | The slam estimate, Stampede movement speed, Ice Burst radius, effective hit pool, block and resistances. Parentheses on defences show totals before caps. |
 | All | Each attribute shows the largest item requirement across the three sets. Parentheses show the smallest surplus or largest deficit against each set's own requirements. Gems are excluded. |
 
