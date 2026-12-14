@@ -4,7 +4,7 @@
   import { writeText } from "@tauri-apps/plugin-clipboard-manager";
   import ImpactReport from "$lib/components/ImpactReport.svelte";
   import { ImpactScan } from "$lib/tree/impact.svelte";
-  import { bestAnoint, metricHeat, reportGroups, sortMetrics } from "$lib/tempest";
+  import { metricHeat, reportGroups, sortMetrics, topAnoints } from "$lib/tempest";
   import { engine, graphicsInfo, poolStatus, powerScanParallel, type JewelRadius, type MasteryEffect, type NodeCompare, type NodeOption, type NodeTattoos, type PowerStat, type ItemInfo, type SocketedJewel, type Tooltip, type TreePower, type WeaponSetMode } from "$lib/engine.svelte";
   import { build } from "$lib/state/build.svelte";
   import { moduleScope } from "$lib/state/module-scope.svelte";
@@ -295,9 +295,9 @@
     cut: false, anoint: anointMode, depth: anointMode ? null : powerDepth, stat: null,
     weaponSet: anointMode ? 0 : wsMode, tempest: true, path: !anointMode, rev: build.rev, generation: build.info?.generation,
   } : null);
-  const winner = $derived(anointMode ? bestAnoint(additions.rows, reportMetric) : undefined);
+  const anointRows = $derived(anointMode ? topAnoints(additions.rows, reportMetric) : undefined);
   const treeHeat = $derived(!powerOn ? null : metricMode
-    ? metricHeat(reportMetric, anointMode ? (winner ? [winner] : []) : additions.rows) : power);
+    ? metricHeat(reportMetric, anointRows ?? additions.rows) : power);
   const scanning = $derived(metricMode ? additions.done < additions.total && !additions.error : powerBusy);
   const progress = $derived(metricMode ? Math.floor(100 * additions.done / (additions.total || 1)) : powerProgress);
   const wsMax = $derived(build.info?.points.weaponSetMax ?? 0);
@@ -3190,7 +3190,7 @@
           </div>
         </div>
         {#if activeReport !== "normal"}
-          <ImpactReport metric={metricMode ? reportMetric : null} {additions} {winner} mode={activeReport} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
+          <ImpactReport metric={metricMode ? reportMetric : null} {additions} {anointRows} mode={activeReport} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
             jump={jumpTo} preview={(row, points) => {
               rowPreview = row && build.sidebar?.metrics
                 ? anointMode ? { delta: row.delta, name: "Anoint " + row.name }

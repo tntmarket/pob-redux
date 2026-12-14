@@ -49,18 +49,14 @@ export function rankImpacts(rows: ImpactRow[], metric: Metric, limit: number | n
       || a.cost - b.cost || a.name.localeCompare(b.name) || a.set - b.set || a.id - b.id);
 }
 
-// Compare one additional Megalomaniac notable without charging for a path.
-export function bestAnoint(rows: ImpactRow[], metric: Metric): ImpactRow | undefined {
-  let best: ImpactRow | undefined;
-  let gain = 0;
-  for (const row of rows) {
-    const value = (metric.lower ? -1 : 1) * change(metric, row.delta);
-    if (value > gain || (value === gain && best && (row.name.localeCompare(best.name) || row.id - best.id) < 0)) {
-      best = row;
-      gain = value;
-    }
-  }
-  return best;
+// Each Megalomaniac notable is an independent gain with no path cost.
+export const ANOINT_LIMIT = 20;
+export function topAnoints(rows: ImpactRow[], metric: Metric): ImpactRow[] {
+  const gain = (row: ImpactRow) => (metric.lower ? -1 : 1) * change(metric, row.delta);
+  return rows
+    .filter((row) => gain(row) > 0)
+    .sort((a, b) => gain(b) - gain(a) || a.name.localeCompare(b.name) || a.id - b.id)
+    .slice(0, ANOINT_LIMIT);
 }
 
 export function metricHeat(metric: Metric, rows: Pick<ImpactRow, "id" | "cost" | "delta">[]): Pick<TreePower, "stat" | "nodes" | "max"> {

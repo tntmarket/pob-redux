@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { WeaponSetMode } from "$lib/engine.svelte";
   import { ImpactScan, type ImpactRow } from "$lib/tree/impact.svelte";
-  import { change, display, displayDelta, displayRelative, rankImpacts, sortMetrics, tone, type Metric } from "$lib/tempest";
+  import { ANOINT_LIMIT, change, display, displayDelta, displayRelative, rankImpacts, sortMetrics, tone, type Metric } from "$lib/tempest";
   import { build } from "$lib/state/build.svelte";
 
-  let { metric, additions, mode, winner, depth, weaponSet, stat, jump, preview }: {
-    metric: Metric | null; additions: ImpactScan; mode: "add" | "cut" | "anoint"; winner?: ImpactRow;
+  let { metric, additions, mode, anointRows, depth, weaponSet, stat, jump, preview }: {
+    metric: Metric | null; additions: ImpactScan; mode: "add" | "cut" | "anoint"; anointRows?: ImpactRow[];
     depth: number | null; weaponSet: WeaponSetMode; stat: string | null;
     jump: (id: number) => void; preview: (row: ImpactRow | null, points?: number) => void;
   } = $props();
@@ -21,7 +21,16 @@
   const choices = $derived<Metric[]>(tempest ? sortMetrics : stat ? [{ key: "power", label: stat, digits: 3 }] :
     [{ key: "offence", label: "Offence", unit: "%", digits: 2 }, { key: "defence", label: "Defence", unit: "%", digits: 2 }]);
   const selected = $derived(metric ?? choices.find((m) => m.key === sort) ?? choices[0]);
-  const ranked = $derived(anoint ? (winner ? [winner] : []) : rankImpacts(scan.rows, selected, leaf ? 1 : depth));
+  const ranked = $derived(anointRows ?? rankImpacts(scan.rows, selected, leaf ? 1 : depth));
+  // Batches can move a hovered notable down the list or push it out entirely.
+  let hovered = $state.raw<ImpactRow | null>(null);
+  function show(row: ImpactRow | null) {
+    hovered = row;
+    preview(row, row?.cost);
+  }
+  $effect(() => {
+    if (hovered && anointRows && !anointRows.includes(hovered)) show(null);
+  });
   function formatDiff(m: Metric, value: number, points: number) {
     if (!tempest) return display(m, value / points, true);
     return displayDelta(m, value, points) + " (" + displayRelative(value, build.sidebar?.metrics?.[m.key], points) + ")";
@@ -30,7 +39,6 @@
     scan;
     leaf;
     mode;
-    winner;
     build.rev;
     weaponSet;
     depth;
@@ -51,17 +59,18 @@
 </div>
 <div class="caption">
   {#if anoint}
-    Megalomaniac · {!scan.ready || scan.done < scan.total ? "Best so far" : "Best additional notable"}
+    Megalomaniac · Top {ANOINT_LIMIT}{!scan.ready || scan.done < scan.total ? " so far" : ""}
   {:else}
     {cut ? "Least loss per point · includes dependents" : "Highest gain per point · includes path"}
   {/if}
   · {scan.done}/{scan.total}
 </div>
 <div class="listing">
-  {#each ranked as row (row.id)}
+  {#each ranked as row, index (row.id)}
     {@const diff = change(selected, row.delta)}
     {@const points = row.cost}
-    <button class="result" class:anoint onclick={() => jump(row.id)} onmouseenter={() => preview(row, points)} onmouseleave={() => preview(null)} onfocus={() => preview(row, points)} onblur={() => preview(null)}>
+    <button class="result" class:anoint onclick={() => jump(row.id)} onmouseenter={() => show(row)} onmouseleave={() => show(null)} onfocus={() => show(row)} onblur={() => show(null)}>
+      {#if anoint}<span class="rank">{index + 1}</span>{/if}
       <span class="name">{row.name} {row.set ? "· " + "I".repeat(row.set) : ""}</span>
       <strong style:color={tone(selected, diff)}>{formatDiff(selected, diff, points)}</strong>
       {#if !anoint}
@@ -92,7 +101,8 @@
   .result .details, .caption, .cost { color: var(--fg-2); }
   .result { appearance: none; background: transparent; border: 0; color: var(--fg-1); cursor: pointer; display: grid; width: 100%; grid-template-columns: 1fr auto 40px; align-items: baseline; text-align: left; column-gap: 6px; font-size: var(--fs-sm); padding: 7px 10px; border-top: 1px solid var(--line-1); font-variant-numeric: tabular-nums; }
   .result strong { white-space: nowrap; }
-  .result.anoint { grid-template-columns: 1fr auto; }
+  .result.anoint { grid-template-columns: 2ch 1fr auto; column-gap: 10px; }
+  .rank { color: var(--fg-3); text-align: right; font-size: var(--fs-xs); }
   .result:hover, .result:focus-visible { background: var(--bg-2); }
   .cost { text-align: right; font-size: var(--fs-xs); }
   .details { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--fs-xs); }
