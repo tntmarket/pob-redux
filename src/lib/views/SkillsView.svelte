@@ -48,7 +48,6 @@
   let pickerQuery = $state("");
   let pickerRows = $state<GemSearchRow[]>([]);
   let pickerOpen = $state(false);
-  let pickerDps = $state(false);
   let pickerScoring = $state(false);
   let pickerBusy = false;
   let pickerRetry = $state(0);
@@ -85,6 +84,7 @@
   }
 
   const sortField = $derived(options?.sortGemsByDPSField ?? "FullDPS");
+  const pickerDps = $derived(options?.sortGemsByDPS ?? true);
   let worth = $state(new Map<number, number>());
   $effect(() => {
     const g = sel?.index;
@@ -143,11 +143,15 @@
     const loc = gameLocale.active;
     build.rev;
     pickerRetry;
+    sortField;
+    options?.defaultGemLevel;
+    options?.defaultGemQuality;
     options?.showSupportGemTypes;
     options?.showLegacyGems;
     untrack(() => {
-      if (!open || g == null) return;
       const stamp = ++pickerStamp;
+      if (!open || g == null) return;
+      pickerRows = [];
       if (pickerBusy) return;
       pickerBusy = true;
       pickerScoring = dps;
@@ -459,14 +463,14 @@
     </label>
     <span class="vr"></span>
     <label class="chk small" title={m.skills_sort_by_title()}>
-      <input type="checkbox" checked={options?.sortGemsByDPS ?? true} onchange={(e) => setOptions({ sortGemsByDPS: (e.target as HTMLInputElement).checked })} />
+      <input type="checkbox" checked={pickerDps} onchange={(e) => setOptions({ sortGemsByDPS: (e.target as HTMLInputElement).checked })} />
       {m.skills_sort_by()}
     </label>
     <select
       class="select opt"
       title={m.skills_sort_field_title()}
-      disabled={!(options?.sortGemsByDPS ?? true)}
-      value={options?.sortGemsByDPSField ?? "FullDPS"}
+      disabled={!pickerDps}
+      value={sortField}
       onchange={(e) => setOptions({ sortGemsByDPSField: (e.target as HTMLSelectElement).value })}
     >
       {#each options?.sortFields ?? [] as f}
@@ -848,7 +852,7 @@
               />
               {#if pickerOpen}
                 <button class="btn sm" class:on={ui.gemValidOnly} aria-pressed={ui.gemValidOnly} onclick={() => ui.setGemValidOnly(!ui.gemValidOnly)} title={m.skills_valid_only_title()}>{m.skills_valid_only()}</button>
-                <button class="btn sm" class:on={pickerDps} aria-pressed={pickerDps} onclick={() => (pickerDps = !pickerDps)} title={m.skills_dps_title()}>{m.skills_dps()}</button>
+                <button class="btn sm" class:on={pickerDps} aria-pressed={pickerDps} onclick={() => setOptions({ sortGemsByDPS: !pickerDps })} title={m.skills_dps_title()}>{m.skills_dps()}</button>
                 <button class="btn sm ghost" onclick={() => (pickerOpen = false)}>{m.common_close()}</button>
               {/if}
             </div>

@@ -4826,15 +4826,46 @@ function gemUtil.dpsOf(output, dpsField)
 		or 0
 end
 
--- Score gems for a group the way GemSelectControl does: a hypothetical gem
--- instance is appended, the misc calculator runs, the instance is removed.
-function gemUtil.scoreGems(group, gemIds, dpsField)
-	local useFullDPS = dpsField == "FullDPS"
-	local fastCalcOptions = { nodeAlloc = true, requirementsItems = true, requirementsGems = true, skipEHP = dpsField ~= "TotalEHP", fullDPSOnly = useFullDPS }
-	local calcFunc, calcBase = build.calcsTab:GetMiscCalculator(build)
-	local function fieldOf(output)
-		return gemUtil.dpsOf(output, dpsField)
+-- Rank supports against the group being edited, including its chosen skill
+-- part and weapons. Never reuse the main skill's accelerated item/passive
+-- tables for a different set. Only a configured Full DPS roll-up is global.
+function gemUtil.gemScorer(groupIndex, field)
+	local calc, base = build.calcsTab:GetMiscCalculator()
+	local full = field == "FullDPS"
+	local fast = { nodeAlloc = true, requirementsItems = true, requirementsGems = true, skipEHP = field ~= "TotalEHP", fullDPSOnly = full }
+	if IS_POE2 and (not full or base.FullDPS == nil) then
+		if full then field = "CombinedDPS" end
+		local calcs = build.calcsTab.calcs
+		local override = { mainSocketGroup = groupIndex }
+		local state
+		local function score()
+			local env, player, enemy, minion = calcs.initEnv(build, "CALCULATOR", override, state)
+			if not state then
+				state = { env = env, cachedPlayerDB = player, cachedEnemyDB = enemy, cachedMinionDB = minion, accelerate = fast }
+			end
+			env.triggerSourceCache = {}
+			calcs.perform(env, fast.skipEHP)
+			return gemUtil.dpsOf(env.player.output, field)
+		end
+		return score, score()
 	end
+	local function score()
+		local output
+		if full then
+			output = calc(nil, true, fast)
+		else
+			output = withoutFullDPS(calc, nil, false, fast)
+		end
+		return gemUtil.dpsOf(output, field)
+	end
+	return score, gemUtil.dpsOf(base, field)
+end
+
+-- Score gems for a group the way GemSelectControl does: a hypothetical
+-- gem is appended for one calculation and then removed.
+function gemUtil.scoreGems(groupIndex, gemIds, dpsField)
+	local group = requireGroup(groupIndex)
+	local score, base = gemUtil.gemScorer(groupIndex, dpsField)
 	local dps = {}
 	local gemList = group.gemList
 	local slotIndex = #gemList + 1
@@ -4854,23 +4885,16 @@ function gemUtil.scoreGems(group, gemIds, dpsField)
 			}
 			gemList[slotIndex].level = build.skillsTab:ProcessGemLevel(gemData)
 			gemList[slotIndex].gemData = gemData
-			local ok, output
-			if useFullDPS then
-				ok, output = pcall(calcFunc, nil, useFullDPS, fastCalcOptions)
-			else
-				ok, output = pcall(withoutFullDPS, calcFunc, nil, useFullDPS, fastCalcOptions)
-			end
+			local ok, value = pcall(score)
 			gemList[slotIndex] = nil
-			if ok and output then
-				dps[gemId] = fieldOf(output)
-			end
+			if ok then dps[gemId] = value end
 		end
 	end
-	return dps, fieldOf(calcBase)
+	return dps, base
 end
 
 function gemUtil.gemDpsKey(groupIndex, dpsField)
-	return string.format("%d:%d:%s", build.outputRevision, groupIndex, dpsField)
+	return table.concat({ build.outputRevision, groupIndex, dpsField, build.skillsTab.defaultGemLevel or "", build.skillsTab.defaultGemQuality or 0 }, ":")
 end
 
 -- Cached per (revision, group, field): ~0.7s cold single-threaded, free
@@ -4882,7 +4906,7 @@ function gemUtil.gemDpsFor(group, groupIndex, field)
 	if gemUtil.gemDpsCache and gemUtil.gemDpsCache.key == key then
 		return gemUtil.gemDpsCache
 	end
-	local dps, base = gemUtil.scoreGems(group, gemUtil.gemDpsCandidates(group), dpsField)
+	local dps, base = gemUtil.scoreGems(groupIndex, gemUtil.gemDpsCandidates(group), dpsField)
 	gemUtil.gemDpsCache = { key = key, base = base, dps = dps }
 	return gemUtil.gemDpsCache
 end
@@ -4904,9 +4928,7 @@ end
 M.score_gems = function(p)
 	ensureBuild()
 	local groupIndex = tonumber(p and p.groupIndex)
-	local group = groupIndex and build.skillsTab.socketGroupList[groupIndex]
-	if not group then error("unknown socket group", 0) end
-	local dps, base = gemUtil.scoreGems(group, p.gemIds or {}, p.dpsField or "FullDPS")
+	local dps, base = gemUtil.scoreGems(groupIndex, p.gemIds or {}, p.dpsField or "FullDPS")
 	return { dps = dps, base = base }
 end
 
@@ -5156,26 +5178,18 @@ end
 -- Each socketed gem's worth in the picker's sort stat: the change from switching it, signed so a gem that helps is positive.
 M.gem_toggle_dps = function(p)
 	ensureBuild()
-	local group = requireGroup(p and p.groupIndex)
+	local group, groupIndex = requireGroup(p and p.groupIndex)
 	local dpsField = build.skillsTab.sortGemsByDPSField or "FullDPS"
-	local useFullDPS = dpsField == "FullDPS"
-	local fastCalcOptions = { nodeAlloc = true, requirementsItems = true, requirementsGems = true, skipEHP = dpsField ~= "TotalEHP", fullDPSOnly = useFullDPS }
-	local calcFunc, calcBase = build.calcsTab:GetMiscCalculator(build)
-	local base = gemUtil.dpsOf(calcBase, dpsField)
+	local score, base = gemUtil.gemScorer(groupIndex, dpsField)
 	local gems = array({})
 	for i, gem in ipairs(group.gemList) do
 		if gem.gemData then
 			local enabled = gem.enabled
 			gem.enabled = enabled == false
-			local ok, output
-			if useFullDPS then
-				ok, output = pcall(calcFunc, nil, useFullDPS, fastCalcOptions)
-			else
-				ok, output = pcall(withoutFullDPS, calcFunc, nil, useFullDPS, fastCalcOptions)
-			end
+			local ok, value = pcall(score)
 			gem.enabled = enabled
-			if ok and output then
-				local diff = gemUtil.dpsOf(output, dpsField) - base
+			if ok then
+				local diff = value - base
 				gems[#gems + 1] = { index = i, worth = enabled == false and diff or -diff }
 			end
 		end
@@ -6114,18 +6128,17 @@ M.list_valid_supports = function(p)
 	if imbued and p.sortByDps then error("sort_by_dps scores socketed supports; try an imbued support with set_imbued_support and read its delta", 0) end
 	-- Scoring appends each candidate to the group and reruns the calc, so the
 	-- delta is what that support would add on top of what is socketed now. The
-	-- calc reports the main skill's damage, so the group is made main for the
-	-- duration when it is not already.
+	-- PoE1 calculator needs a temporary main skill. PoE2 uses a group override.
 	local dpsCache, dpsField = nil, nil
 	if p.sortByDps then
 		dpsField = "CombinedDPS"
 		local prevMain = build.mainSocketGroup
-		if groupIndex ~= prevMain then
+		if not IS_POE2 and groupIndex ~= prevMain then
 			build.mainSocketGroup = groupIndex
 			refresh()
 		end
 		local ok, res = pcall(gemUtil.gemDpsFor, group, groupIndex, dpsField)
-		if groupIndex ~= prevMain then
+		if not IS_POE2 and groupIndex ~= prevMain then
 			build.mainSocketGroup = prevMain
 			refresh()
 		end

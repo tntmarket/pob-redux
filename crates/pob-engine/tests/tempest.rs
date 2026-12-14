@@ -5,8 +5,7 @@ use serde_json::{Value, json};
 
 const EXAMPLE: &str = include_str!("fixtures/tempest.xml");
 
-#[test]
-fn tempest_roles_survive_edits_swaps_and_refunds() {
+fn test_engine(name: &str) -> Option<Engine> {
     let root = std::env::var_os("POB_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -14,15 +13,102 @@ fn tempest_roles_survive_edits_swaps_and_refunds() {
         });
     if !root.join("Launch.lua").is_file() {
         eprintln!("skipping: run pob-sync or set POB_ROOT");
-        return;
+        return None;
     }
     let engine = Engine::boot(EngineConfig {
         pob_root: root,
-        user_dir: std::env::temp_dir().join(format!("pob-tempest-{}", std::process::id())),
+        user_dir: std::env::temp_dir().join(format!("pob-tempest-{name}-{}", std::process::id())),
         cache_dir: None,
         data_dir: None,
     })
     .unwrap();
+    Some(engine)
+}
+
+#[test]
+fn support_scores_follow_the_edited_group_without_switching_main() {
+    let Some(engine) = test_engine("supports") else {
+        return;
+    };
+    let call = |method: &str, args: Value| engine.call(method, &args).unwrap();
+    call(
+        "load_build_xml",
+        json!({"xml":EXAMPLE, "name":"Support test"}),
+    );
+    call(
+        "set_skills_options",
+        json!({"sortGemsByDPSField":"CombinedDPS"}),
+    );
+    let main = || call("get_skills", Value::Null)["mainSocketGroup"].clone();
+    let combined =
+        || call("get_stats", json!({"fields":["CombinedDPS"]}))["stats"]["CombinedDPS"].clone();
+    let worth = |group| call("gem_toggle_dps", json!({"groupIndex":group}));
+
+    // Ice Burst stays main while editing Freezing Salvo on the bow.
+    let ice = combined();
+    let ranked = call(
+        "gem_search",
+        json!({
+            "groupIndex":4, "validOnly":true, "onlySupports":true,
+            "sortByDps":true, "limit":10
+        }),
+    );
+    let rows = ranked["gems"].as_array().unwrap();
+    assert_eq!(rows.len(), 10);
+    let gains: Vec<_> = rows
+        .iter()
+        .map(|r| r["dpsDiff"].as_f64().unwrap())
+        .collect();
+    assert!(gains[0] > 0.0);
+    assert!(gains.windows(2).all(|p| p[0] >= p[1]));
+    let bow = ranked["baseDps"].clone();
+    assert_ne!(bow, ice);
+    assert_eq!(worth(4)["base"], bow);
+    assert_eq!(worth(2)["base"], ice);
+    assert_eq!(main(), 2);
+    assert_eq!(combined(), ice);
+
+    // The worker and the picker must predict the same change as socketing it.
+    let gem = &rows[0]["gemId"];
+    let score = call(
+        "score_gems",
+        json!({"groupIndex":4, "gemIds":[gem], "dpsField":"CombinedDPS"}),
+    );
+    assert_eq!(score["base"], bow);
+    assert_eq!(score["dps"][gem.as_str().unwrap()], rows[0]["dps"]);
+    // Empty Full DPS selections fall back to the edited skill's Combined DPS.
+    let fallback = call(
+        "score_gems",
+        json!({"groupIndex":4, "gemIds":[gem], "dpsField":"FullDPS"}),
+    );
+    assert_eq!(fallback, score);
+    call("add_gem", json!({"groupIndex":4, "gemId":gem, "level":1}));
+    let after = worth(4);
+    assert_eq!(after["base"], rows[0]["dps"]);
+    assert_eq!(after["gems"][1]["worth"], rows[0]["dpsDiff"]);
+    assert_eq!(main(), 2);
+    call("set_main_skill", json!({"index":4}));
+    assert_eq!(combined(), after["base"]);
+    assert_eq!(worth(4)["gems"], after["gems"]);
+    // Full DPS still respects the user's explicit inclusion list.
+    call(
+        "set_socket_group",
+        json!({"index":4,"includeInFullDPS":true}),
+    );
+    call(
+        "set_skills_options",
+        json!({"sortGemsByDPSField":"FullDPS"}),
+    );
+    let full = call("get_stats", json!({"fields":["FullDPS"]}));
+    assert!(full["stats"]["FullDPS"].as_f64().unwrap() > 0.0);
+    assert_eq!(worth(2)["base"], full["stats"]["FullDPS"]);
+}
+
+#[test]
+fn tempest_roles_survive_edits_swaps_and_refunds() {
+    let Some(engine) = test_engine("roles") else {
+        return;
+    };
     let call = |method: &str, args: Value| {
         engine
             .call(method, &args)

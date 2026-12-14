@@ -2,6 +2,10 @@
 
 Key Metrics replaces the sidebar skill picker when a build has an enabled Tempest of the Snowy Peaks. Other builds retain the skill picker. The regular Offence and Defence cards still follow the editor selection and global configuration. They can differ from the role-specific values above them.
 
+## Ranking supports
+
+In Skills, select the group you want to edit. **Sort by** and the gem picker's **DPS** button control the same setting. Support rankings and socketed gem values use that group's selected skill part, assigned weapons and the normal PoB configuration. The main skill stays selected for the sidebar. **Full DPS** uses the groups you marked for inclusion and falls back to the edited group's Combined DPS when the list is empty.
+
 ## Reading hover comparisons
 
 Use **Ctrl+D** to toggle stat differences on the Items or Tree tab. The tooltip and sidebar show the signed amount and the percentage change relative to the magnitude of the current value. A dash means the starting value is zero or unavailable. For stats measured in percentages, the amount uses percentage points (`pp`). Going from 50% to 55% is +5 pp (+10%).

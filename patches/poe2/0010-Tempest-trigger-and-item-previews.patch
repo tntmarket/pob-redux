@@ -75,7 +75,7 @@ diff --git a/src/Modules/CalcSetup.lua b/src/Modules/CalcSetup.lua
  			for _, modCriteria in ipairs(mod) do
  				if modCriteria.type == "Condition" and modCriteria.var and modCriteria.var:match("^WeaponSet") then
 -					if tonumber(modCriteria.var:match("(%d)")) == env.weaponSet then
-+					if tonumber(modCriteria.var:match("(%d)")) == (env.override.passiveWeaponSet or env.weaponSet) then
++					if tonumber(modCriteria.var:match("(%d)")) == (env.override and env.override.passiveWeaponSet or env.weaponSet) then
  						localSmallIncEffect = mod.value
  					end
  					hasWSCondition = true
@@ -84,7 +84,7 @@ diff --git a/src/Modules/CalcSetup.lua b/src/Modules/CalcSetup.lua
  			for _, modCriteria in ipairs(mod) do
  				if modCriteria.type == "Condition" and modCriteria.var and modCriteria.var:match("^WeaponSet") then
 -					if tonumber(modCriteria.var:match("(%d)")) == env.weaponSet then
-+					if tonumber(modCriteria.var:match("(%d)")) == (env.override.passiveWeaponSet or env.weaponSet) then
++					if tonumber(modCriteria.var:match("(%d)")) == (env.override and env.override.passiveWeaponSet or env.weaponSet) then
  						localNotableIncEffect = mod.value
  					end
  					hasWSCondition = true
@@ -106,7 +106,7 @@ diff --git a/src/Modules/CalcOffence.lua b/src/Modules/CalcOffence.lua
  	if thrownCold > 0 and (effectId == "MutewindTempestSnowballPlayer" or effectId == "StampedePlayer" or env.configInput.conditionThrownWeapon) then
  		local items = env.build.itemsTab
  		local item = items.items[items.slots["Weapon 1"].selItemId]
-+		if env.override.repSlotName == "Weapon 1" then item = env.override.repItem end
++		if env.override and env.override.repSlotName == "Weapon 1" then item = env.override.repItem end
  		local weapon = item and item.weaponData and item.weaponData[1]
  		if weapon then
  			for _, bound in ipairs({ "ColdMin", "ColdMax" }) do
