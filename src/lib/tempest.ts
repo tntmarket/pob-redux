@@ -1,7 +1,7 @@
 import type { Metrics, TreePower } from "./engine.svelte";
 import type { ImpactRow } from "./tree/impact.svelte";
 
-export type Metric = { key: string; label: string; unit?: string; digits?: number; lower?: boolean; hint?: string };
+export type Metric = { key: string; label: string; unit?: string; digits?: number; lower?: boolean; hint?: string; spiritRole?: string };
 export const groups: { title: string; rows: Metric[] }[] = [
   { title: "I · Hurl", rows: [
     { key: "ice", label: "Ice Burst · hurl", digits: 1, hint: "If passives are fixed on throw. One burst with set I weapon and passives, using the configured movement state." },
@@ -20,6 +20,10 @@ export const groups: { title: string; rows: Metric[] }[] = [
     { key: "ehp", label: "Effective hit pool" }, { key: "block", label: "Block chance", unit: "%", hint: "Capped block chance (uncapped total)." },
     ...["Fire", "Cold", "Lightning", "Chaos"].map((key) => ({ key, label: key + " res", unit: "%", hint: "Capped resistance (uncapped total)." })),
   ] },
+  { title: "Spirit · reserved / total", rows: ["Hurl", "Bow", "Stampede"].map((role, i) => ({
+    key: `spirit${i + 1}`, label: `Spirit left · ${"I".repeat(i + 1)}`, spiritRole: `${"I".repeat(i + 1)} · ${role}`,
+    hint: "Spirit reserved by enabled skills in this set. Comparisons and the report use remaining Spirit. A negative balance means the skills exceed the pool.",
+  })) },
   { title: "Gear required · all sets", rows: [
     ...["Str", "Dex", "Int"].map((key) => ({ key, label: key, lower: true, hint: "Maximum item requirement across all sets (smallest surplus or deficit in any set). Excludes gems." })),
   ] },

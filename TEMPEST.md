@@ -38,6 +38,8 @@ The report measures the selected metric. Myriad Flurry changes how many Tempests
 
 ## Fixed roles
 
+**Spirit · reserved / total** shows the cost of enabled skills on each checked weapon set. Each set applies its own reservation efficiency to each gem. A red balance shows how much extra Spirit you need. The planner keeps the gems enabled so you can compare fixes. Hover comparisons and the power report measure Spirit left after reservations.
+
 | Set | Calculation |
 | --- | --- |
 | I | The hurl estimate and cooldown of the parent Tempest skill. Mountain's Favour reads the local cold range on the set I weapon before physical conversion. The clear combo assumes the target stands on Unstable Ground if linked. |

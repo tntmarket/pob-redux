@@ -16231,8 +16231,9 @@ M.build_summary = function()
 		end
 		out.weaponSetPointsUsed = ws1 + ws2 + ws3
 		out.spirit = o.Spirit or 0
-		out.spiritReserved = o.SpiritReserved or 0
 		out.spiritUnreserved = o.SpiritUnreserved or 0
+		-- SpiritReserved is capped. Preserve the cost of an over-budget setup.
+		out.spiritReserved = out.spirit - out.spiritUnreserved
 		out.charmLimit = charmLimit
 		out.emptyCharms = emptyCharms
 		out.charmsEquipped = charmsEquipped

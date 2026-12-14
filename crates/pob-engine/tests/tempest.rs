@@ -26,6 +26,80 @@ fn test_engine(name: &str) -> Option<Engine> {
 }
 
 #[test]
+fn spirit_follows_skill_assignments_independently_of_the_items_tab() {
+    let Some(engine) = test_engine("spirit") else {
+        return;
+    };
+    let call = |method: &str, args: Value| engine.call(method, &args).unwrap();
+    let xml = EXAMPLE
+        .replace("weaponSet=\"1\"", "weaponSet=\"3\"")
+        .replace(
+            "</SkillSet>",
+            r#"<Skill enabled="true" set1="true" set2="true" set3="true">
+            <Gem enabled="true" quality="20" nameSpec="Overwhelming Presence" level="20"/>
+          </Skill>
+          <Skill enabled="true" set1="true" set2="true" set3="true">
+            <Gem enabled="true" quality="20" nameSpec="Charge Regulation" level="20"/>
+          </Skill>
+          <Skill enabled="true" set1="true" set2="true" set3="true">
+            <Gem enabled="true" quality="20" nameSpec="Combat Frenzy" level="20"/>
+          </Skill>
+          <Skill enabled="true" set1="false" set2="false" set3="true">
+            <Gem enabled="true" quality="20" nameSpec="Magma Barrier" level="20"/>
+          </Skill>
+        </SkillSet>"#,
+        );
+    call("load_build_xml", json!({"xml":xml,"name":"Spirit test"}));
+    let balances = || {
+        let s = call("get_sidebar", Value::Null);
+        let m = &s["metrics"];
+        json!([m["spirit1"], m["spirit2"], m["spirit3"]])
+    };
+    let summary = || call("build_summary", Value::Null);
+    // Three shared 30-Spirit gems. The fourth is exclusive to Stampede.
+    for items_set in [3, 1, 2] {
+        call("set_weapon_set", json!({"set":items_set}));
+        assert_eq!(summary()["spiritReserved"], 90);
+        assert_eq!(balances(), json!([10, 10, -20]));
+    }
+    call("set_main_skill", json!({"index":3}));
+    assert_eq!(summary()["spiritUnreserved"], 10);
+    call("set_main_skill", json!({"index":1}));
+    assert_eq!(summary()["spiritReserved"], 120);
+    assert_eq!(summary()["spiritUnreserved"], -20);
+    assert_eq!(balances(), json!([10, 10, -20]));
+
+    // Each cost rounds independently (30 / 1.09 becomes 28).
+    call(
+        "set_config",
+        json!({"var":"customMods","value":"+10 to Spirit\n9% increased Spirit Reservation Efficiency of Skills"}),
+    );
+    assert_eq!(balances(), json!([26, 26, -2]));
+    call(
+        "set_socket_group",
+        json!({"index":7,"weaponSets":[false,true,true]}),
+    );
+    assert_eq!(balances(), json!([54, 26, -2]));
+    call(
+        "set_gem",
+        json!({"groupIndex":8,"gemIndex":1,"enabled":false}),
+    );
+    assert_eq!(balances(), json!([82, 54, 26]));
+    call("set_socket_group", json!({"index":10,"enabled":false}));
+    assert_eq!(balances(), json!([82, 54, 54]));
+
+    // Shared skills use efficiency on the bow only when the bow is active.
+    let bow = xml.replace(
+        "Shortbow\n",
+        "Shortbow\nImplicits: 0\n9% increased Spirit Reservation Efficiency of Skills\n",
+    );
+    call("load_build_xml", json!({"xml":bow,"name":"Bow efficiency"}));
+    call("set_main_skill", json!({"index":3}));
+    assert_eq!(summary()["spiritReserved"], 84);
+    assert_eq!(balances(), json!([10, 16, -20]));
+}
+
+#[test]
 fn support_scores_follow_the_edited_group_without_switching_main() {
     let Some(engine) = test_engine("supports") else {
         return;

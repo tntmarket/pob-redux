@@ -20,21 +20,29 @@
       {#each group.rows as m}
         {@const margin = values[m.key + "Margin"]}
         {@const total = values[m.key + "Total"]}
+        {@const capacity = values[m.key + "Capacity"]}
+        {@const value = values[m.key]}
         {@const direct = change(m, preview?.delta)}
         {@const metric = direct ? m : margin != null ? { key: m.key + "Margin", label: m.label } : total != null ? { ...m, key: m.key + "Total" } : m}
         {@const diff = change(metric, preview?.delta)}
         <div class="metric" title={(m.hint ?? m.label) + (m.key === "freeze" && values.shots ? " " + values.shots + " shots." : "")}>
-          <span>{m.label}</span>
+          <span>{m.spiritRole ?? m.label}</span>
           {#if diff}
             <span class="delta" style:color={tone(metric, diff)}>
               <span>{displayDelta(metric, diff, preview?.points)}{!direct ? margin != null ? " spare" : " total" : ""}</span>
               <span>({displayRelative(diff, values[metric.key], preview?.points)})</span>
             </span>
           {/if}
-          <span class="value">{display(m, values[m.key])}
-            {#if margin != null}<span class="detail" class:low={margin < 0}>({display(m, margin, true)})</span>
-            {:else if total != null && total !== values[m.key]}<span class="detail">({total}%)</span>{/if}
-          </span>
+          {#if m.spiritRole && capacity != null && value != null}
+            <span class="value" class:low={value < 0}>{capacity - value} / {capacity}
+              <span class="detail" class:low={value < 0}>({Math.abs(value)} {value < 0 ? "over" : "free"})</span>
+            </span>
+          {:else}
+            <span class="value">{display(m, value)}
+              {#if margin != null}<span class="detail" class:low={margin < 0}>({display(m, margin, true)})</span>
+              {:else if total != null && total !== value}<span class="detail">({total}%)</span>{/if}
+            </span>
+          {/if}
         </div>
       {/each}
     {/each}
@@ -50,5 +58,5 @@
   .detail, .delta { color: var(--fg-3); font-size: var(--fs-xs); }
   .delta { text-align: right; }
   .delta > span { white-space: nowrap; }
-  .detail.low { color: var(--bad); }
+  .low { color: var(--bad); }
 </style>

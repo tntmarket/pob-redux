@@ -41,7 +41,7 @@ test("the report offers every sidebar metric in its group, plus totals and surpl
     const options = reportGroups.find((g) => g.title === group.title)!.rows;
     for (const metric of group.rows) assert.ok(options.includes(metric));
   }
-  for (const key of ["blockTotal", "ColdTotal", "DexMargin"]) assert.ok(keys.has(key));
+  for (const key of ["blockTotal", "ColdTotal", "DexMargin", "spirit1", "spirit2", "spirit3"]) assert.ok(keys.has(key));
 });
 
 test("changing the metric reuses node deltas and highlights only favourable changes", () => {

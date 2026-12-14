@@ -96,7 +96,13 @@ local function snapshot(build, ctx, set, add, remove, itemChange)
 		phase(env, id, groups)
 		calcs.perform(env, not defence)
 		local skill, o = env.player.mainSkill, env.player.output
-		if not result.Str then requirements(env, result) end
+		if not result.Str then
+			requirements(env, result)
+			-- Keep the signed balance. PoB caps SpiritReserved at the pool
+			-- size, even when the enabled skills cost more than that.
+			result["spirit" .. set] = o.SpiritUnreserved
+			result["spirit" .. set .. "Capacity"] = o.Spirit
+		end
 		local wanted = index == 2 and "MutewindTempestSnowballPlayer" or id
 		if skill.activeEffect.grantedEffect.id ~= wanted then return {} end
 		return o, skill

@@ -1,0 +1,93 @@
+diff --git a/src/Modules/CalcSetup.lua b/src/Modules/CalcSetup.lua
+--- a/src/Modules/CalcSetup.lua
++++ b/src/Modules/CalcSetup.lua
+@@ -764,9 +764,23 @@
+ end
+ 
++-- The Items tab selects a preferred set for displaying a group. A persistent
++-- skill can also be enabled in other sets, each with its own reservation cost.
++function calcs.reservationEnabled(skill, weaponSet)
++	local group = skill.socketGroup
++	return not group or (group.enabled ~= false and (skill.skillData.reservesInAllWeaponSets
++		or group["set" .. weaponSet] ~= false))
++end
++
+ local function replaceWeaponSetActiveSkills(targetEnv, sourceEnv, sourceSet)
+ 	local replacements = { }
++	local sharedReservations = { }
+ 	for _, activeSkill in ipairs(sourceEnv.player.activeSkillList) do
+ 		local group = activeSkill.socketGroup
+ 		if group and group.usingSkillSet == sourceSet then
++			-- Keep all parts of a shared reservation on the local actor so
++			-- they use this set's equipment and reservation efficiency.
++			if activeSkill.skillTypes[SkillType.HasReservation] and calcs.reservationEnabled(activeSkill, targetEnv.weaponSet) then
++				sharedReservations[group] = true
++			end
+ 			if not replacements[group] then
+ 				replacements[group] = { }
+@@ -779,5 +793,5 @@
+ 	for _, activeSkill in ipairs(targetEnv.player.activeSkillList) do
+ 		local group = activeSkill.socketGroup
+-		if replacements[group] then
++		if replacements[group] and not sharedReservations[group] then
+ 			if not replaced[group] then
+ 				replaced[group] = true
+diff --git a/src/Modules/CalcDefence.lua b/src/Modules/CalcDefence.lua
+--- a/src/Modules/CalcDefence.lua
++++ b/src/Modules/CalcDefence.lua
+@@ -174,5 +174,6 @@
+ -- Calculate life/mana/spirit reservation
+ ---@param actor table
+-function calcs.doActorLifeManaSpiritReservation(actor)
++---@param weaponSet number|false
++function calcs.doActorLifeManaSpiritReservation(actor, weaponSet)
+ 	local modDB = actor.modDB
+ 	local output = actor.output
+@@ -196,4 +197,9 @@
+ 	for _, activeSkill in ipairs(actor.activeSkillList) do
+ 		local activeInWeaponSet = activeSkill.actor == actor or activeSkill.skillData.reservesInAllWeaponSets
++		-- Isolated previews have no other actors. Check the group assignment
++		-- explicitly instead of charging every reserving skill to every set.
++		if weaponSet and activeSkill.socketGroup then
++			activeInWeaponSet = calcs.reservationEnabled(activeSkill, weaponSet)
++		end
+ 		local isTotemAndAncestralBond = activeSkill.skillTypes[SkillType.SummonsTotem] and modDB:Flag(nil, "AncestralBond")
+ 		if activeInWeaponSet and ((activeSkill.skillTypes[SkillType.HasReservation] or activeSkill.skillData.SupportedByAutoexertion) and not activeSkill.skillTypes[SkillType.ReservationBecomesCost] or isTotemAndAncestralBond) then
+@@ -998,5 +1004,5 @@
+ 	if actor == env.minion or actor == env.player then
+ 		calcs.doActorLifeManaSpirit(actor, true)
+-		calcs.doActorLifeManaSpiritReservation(actor)
++		calcs.doActorLifeManaSpiritReservation(actor, actor == env.player and env.weaponSet)
+ 	end
+ 
+@@ -1648,5 +1654,5 @@
+ 
+ 	-- Calculate life and mana reservations
+-	calcs.doActorLifeManaSpiritReservation(actor)
++	calcs.doActorLifeManaSpiritReservation(actor, actor == env.player and env.weaponSet)
+ 
+ 	-- Calculate nightguard and nightguard reservation
+diff --git a/src/Modules/CalcPerform.lua b/src/Modules/CalcPerform.lua
+--- a/src/Modules/CalcPerform.lua
++++ b/src/Modules/CalcPerform.lua
+@@ -120,4 +120,8 @@
+ -- Keep calculated buffs out of the skill's persistent list, which is reused across passes.
+ function calcs.getSkillBuffs(env, activeSkill, skillModList)
++	if activeSkill.skillTypes[SkillType.HasReservation] and not activeSkill.skillTypes[SkillType.ReservationBecomesCost]
++		and not calcs.reservationEnabled(activeSkill, env.weaponSet) then
++		return { }
++	end
+ 	local buffs = activeSkill.buffList
+ 	if env.mode_buffs and skillModList and activeSkill.skillTypes[SkillType.GeneratesRemnants] then
+@@ -2371,9 +2375,6 @@
+ 		local skillCfg = activeSkill.skillCfg
+ 		for _, buff in ipairs(calcs.getSkillBuffs(env, activeSkill, skillModList)) do
+-			-- A multi-set aura can come from another set's skill list. Check
+-			-- the current player's Presence and the set being evaluated.
+-			if buff.name == "Overwhelming Presence" and (not modDB:GetCondition("EnemyInPresence")
+-				or (activeSkill.socketGroup and activeSkill.socketGroup["set" .. env.weaponSet] == false)) then
+-				-- The enemy is outside the aura or the aura is off in this set.
++			if buff.name == "Overwhelming Presence" and not modDB:GetCondition("EnemyInPresence") then
++				-- Outside the aura.
+ 			elseif buff.cond and not skillModList:GetCondition(buff.cond, skillCfg) then
+ 				-- Nothing!
