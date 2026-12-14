@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { displayDelta, displayRelative, groups, metricHeat, metrics, perPoint, rankImpacts, reportGroups, sortMetrics } from "./tempest";
+import { bestAnoint, displayDelta, displayRelative, groups, metricHeat, metrics, perPoint, rankImpacts, reportGroups, sortMetrics } from "./tempest";
 
 const slam = metrics.find((m) => m.key === "iceOnSlam")!;
 
@@ -64,6 +64,17 @@ test("changing the metric reuses node deltas and highlights only favourable chan
 function row(id: number, cost: number, iceOnSlam: number, cooldown = 0) {
   return { id, cost, name: String(id), set: 0, delta: { iceOnSlam, cooldown } };
 }
+
+test("Anoint selects a single improvement by full value, including lower cooldowns", () => {
+  const rows = [row(1, 0, 10, 0.1), row(3, 0, 50, 0), row(2, 0, 50, -0.165), row(4, 0, -5, -0.2)];
+  const cooldown = metrics.find((m) => m.key === "cooldown")!;
+  assert.equal(bestAnoint(rows, slam)?.id, 2);
+  assert.equal(bestAnoint(rows, cooldown)?.id, 4);
+  assert.equal(bestAnoint(rows.slice(0, 2), cooldown), undefined);
+  assert.equal(bestAnoint([row(1, 0, 0), row(2, 0, -5), row(3, 0, 1e-10)], slam), undefined);
+  assert.equal(displayDelta(slam, 50, 0), "+50");
+  assert.equal(displayRelative(50, 200, 0), "+25%");
+});
 
 test("Add ranks the full gain per point, with shorter routes first for ties", () => {
   const rows = [row(1, 10, 120), row(2, 2, 30), row(3, 1, 15), row(4, 11, 990), row(5, 0, 300)];

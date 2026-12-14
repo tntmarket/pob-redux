@@ -4,11 +4,14 @@
   import { change, display, displayDelta, displayRelative, rankImpacts, sortMetrics, tone, type Metric } from "$lib/tempest";
   import { build } from "$lib/state/build.svelte";
 
-  let { metric, additions, cut, depth, weaponSet, stat, jump, preview }: {
-    metric: Metric | null; additions: ImpactScan; cut: boolean; depth: number | null; weaponSet: WeaponSetMode; stat: string | null;
+  let { metric, additions, mode, winner, depth, weaponSet, stat, jump, preview }: {
+    metric: Metric | null; additions: ImpactScan; mode: "add" | "cut" | "anoint"; winner?: ImpactRow;
+    depth: number | null; weaponSet: WeaponSetMode; stat: string | null;
     jump: (id: number) => void; preview: (row: ImpactRow | null, points?: number) => void;
   } = $props();
   const tempest = $derived(metric !== null);
+  const cut = $derived(mode === "cut");
+  const anoint = $derived(mode === "anoint");
   const refunds = new ImpactScan(() => !cut ? null : {
     cut, depth, stat: tempest ? null : stat, weaponSet, tempest, path: true, rev: build.rev,
   });
@@ -18,7 +21,7 @@
   const choices = $derived<Metric[]>(tempest ? sortMetrics : stat ? [{ key: "power", label: stat, digits: 3 }] :
     [{ key: "offence", label: "Offence", unit: "%", digits: 2 }, { key: "defence", label: "Defence", unit: "%", digits: 2 }]);
   const selected = $derived(metric ?? choices.find((m) => m.key === sort) ?? choices[0]);
-  const ranked = $derived(rankImpacts(scan.rows, selected, leaf ? 1 : depth));
+  const ranked = $derived(anoint ? (winner ? [winner] : []) : rankImpacts(scan.rows, selected, leaf ? 1 : depth));
   function formatDiff(m: Metric, value: number, points: number) {
     if (!tempest) return display(m, value / points, true);
     return displayDelta(m, value, points) + " (" + displayRelative(value, build.sidebar?.metrics?.[m.key], points) + ")";
@@ -26,7 +29,8 @@
   $effect(() => {
     scan;
     leaf;
-    cut;
+    mode;
+    winner;
     build.rev;
     weaponSet;
     depth;
@@ -43,27 +47,38 @@
       {#each choices as m}<option value={m.key}>{m.label}</option>{/each}
     </select>
   {/if}
-  <label><input type="checkbox" bind:checked={leaf} /> 1 pt only</label>
+  {#if !anoint}<label><input type="checkbox" bind:checked={leaf} /> 1 pt only</label>{/if}
 </div>
-<div class="caption">{cut ? "Least loss per point · includes dependents" : "Highest gain per point · includes path"} · {scan.done}/{scan.total}</div>
+<div class="caption">
+  {#if anoint}
+    Megalomaniac · {!scan.ready || scan.done < scan.total ? "Best so far" : "Best additional notable"}
+  {:else}
+    {cut ? "Least loss per point · includes dependents" : "Highest gain per point · includes path"}
+  {/if}
+  · {scan.done}/{scan.total}
+</div>
 <div class="listing">
   {#each ranked as row (row.id)}
     {@const diff = change(selected, row.delta)}
     {@const points = row.cost}
-    <button class="result" onclick={() => jump(row.id)} onmouseenter={() => preview(row, points)} onmouseleave={() => preview(null)} onfocus={() => preview(row, points)} onblur={() => preview(null)}>
+    <button class="result" class:anoint onclick={() => jump(row.id)} onmouseenter={() => preview(row, points)} onmouseleave={() => preview(null)} onfocus={() => preview(row, points)} onblur={() => preview(null)}>
       <span class="name">{row.name} {row.set ? "· " + "I".repeat(row.set) : ""}</span>
       <strong style:color={tone(selected, diff)}>{formatDiff(selected, diff, points)}</strong>
-      <span class="cost" title="Points in the complete path, including dependent nodes">{points} pt</span>
-      <span class="details">
-        {#each choices as m}
-          {@const d = change(m, row.delta)}
-          {#if m !== selected && d}<span>{m.label} <span style:color={tone(m, d)}>{formatDiff(m, d, points)}</span></span>{/if}
-        {/each}
-      </span>
+      {#if !anoint}
+        <span class="cost" title="Points in the complete path, including dependent nodes">{points} pt</span>
+        <span class="details">
+          {#each choices as m}
+            {@const d = change(m, row.delta)}
+            {#if m !== selected && d}<span>{m.label} <span style:color={tone(m, d)}>{formatDiff(m, d, points)}</span></span>{/if}
+          {/each}
+        </span>
+      {/if}
     </button>
   {/each}
   {#if scan.error}<div class="caption">{scan.error}</div>
-  {:else if !ranked.length && scan.done === scan.total}<div class="caption">No matching passives change {selected.label}</div>{/if}
+  {:else if !ranked.length && scan.ready && scan.done === scan.total}
+    <div class="caption">{anoint ? "No additional notable improves" : "No matching passives change"} {selected.label}</div>
+  {/if}
 </div>
 
 <style>
@@ -77,6 +92,7 @@
   .result .details, .caption, .cost { color: var(--fg-2); }
   .result { appearance: none; background: transparent; border: 0; color: var(--fg-1); cursor: pointer; display: grid; width: 100%; grid-template-columns: 1fr auto 40px; align-items: baseline; text-align: left; column-gap: 6px; font-size: var(--fs-sm); padding: 7px 10px; border-top: 1px solid var(--line-1); font-variant-numeric: tabular-nums; }
   .result strong { white-space: nowrap; }
+  .result.anoint { grid-template-columns: 1fr auto; }
   .result:hover, .result:focus-visible { background: var(--bg-2); }
   .cost { text-align: right; font-size: var(--fs-xs); }
   .details { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--fs-xs); }

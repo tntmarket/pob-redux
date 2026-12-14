@@ -31,6 +31,7 @@ Enable **Power** and open **Report** on the tree. The shortcuts are **P**, then 
 
 - **Cut** puts improvements first, then the smallest sacrifice per refunded point. Each refund includes the dependent nodes that would also come off the tree.
 - **Add** puts the largest gain per point first. The calculation includes all travel nodes. The tree highlights paths according to this same score.
+- **Anoint** shows the single best additional Megalomaniac notable for the selected metric. It keeps your current anoint and jewels, skips passives you already have, and ignores travel, point limits and the selected weapon set. The gain reflects one extra notable across all three sets. It excludes the cost of a jewel socket and any jewel you might replace. If no notable improves the metric, the report says so.
 - The right column gives the full point count. **1 pt only** limits results to single-point actions. Ties favour fewer points, then alphabetical order. Results fill in as the engine finishes each batch.
 - Hover an entry for the sidebar comparison. Click it to locate the node.
 

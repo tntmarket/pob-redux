@@ -26,6 +26,65 @@ fn test_engine(name: &str) -> Option<Engine> {
 }
 
 #[test]
+fn anoint_previews_one_additional_megalomaniac_notable_across_sets() {
+    let Some(engine) = test_engine("anoint") else {
+        return;
+    };
+    let call = |method: &str, args: Value| engine.call(method, &args).unwrap();
+    let xml = EXAMPLE.replace(
+        r#"<ItemSet id="1" weaponSet="1">"#,
+        r#"<Item id="6">
+Rarity: NORMAL
+Jade Amulet
+Implicits: 1
+{enchant}Allocates Rhythm of Ice
+    </Item>
+    <ItemSet id="1" weaponSet="1">
+      <Slot name="Amulet" itemId="6"/>"#,
+    );
+    let load = |xml: &str| call("load_build_xml", json!({"xml":xml,"name":"Anoint test"}));
+    let metrics = || call("get_sidebar", Value::Null)["metrics"].clone();
+    load(&xml);
+    let before = metrics();
+    let options = json!({"tempest":true,"anoint":true,"depth":1,"weaponSet":2});
+    let candidates = call("report_candidates", options.clone());
+    let ids = candidates.as_array().unwrap();
+    assert!(ids.contains(&json!(41972))); // Glaciation, well beyond the point limit.
+    assert!(ids.contains(&json!(12412))); // Temporal Mastery
+    // Current anoint, paid notable, ascendancy, campaign, socket and non-notable recipe.
+    for excluded in [13693, 44765, 635, 17386, 11184, 57617] {
+        assert!(!ids.contains(&json!(excluded)), "unexpected {excluded}");
+    }
+    let mut request = options;
+    request["ids"] = json!([13693, 44765, 635, 17386, 11184, 57617, 41972, 12412]);
+    let report = call("report_deltas", request);
+    assert_eq!(report.as_array().unwrap().len(), 2);
+    let row = &report[0];
+    assert_eq!(row["name"], "Glaciation");
+    assert_eq!(row["cost"], 0);
+    assert_eq!(row["set"], 0);
+    for key in ["ice", "iceOnSlam", "snipe"] {
+        assert!(row["delta"][key].as_f64().unwrap() > 0., "{key}");
+    }
+    assert!(report[1]["delta"]["cooldown"].as_f64().unwrap() < 0.);
+    assert_eq!(metrics(), before);
+    assert_eq!(
+        call("item_anoints", json!({"itemId":6}))["current"],
+        json!(["Rhythm of Ice"])
+    );
+    // Independently grant both passives through item mods and compare with the preview.
+    load(&xml.replace(
+        "Implicits: 1\n{enchant}Allocates Rhythm of Ice",
+        "Implicits: 2\n{enchant}Allocates Rhythm of Ice\n{enchant}Allocates Glaciation",
+    ));
+    let after = metrics();
+    for (key, delta) in row["delta"].as_object().unwrap() {
+        let actual = after[key].as_f64().unwrap() - before[key].as_f64().unwrap();
+        assert!((actual - delta.as_f64().unwrap()).abs() < 1e-6, "{key}");
+    }
+}
+
+#[test]
 fn spirit_follows_skill_assignments_independently_of_the_items_tab() {
     let Some(engine) = test_engine("spirit") else {
         return;

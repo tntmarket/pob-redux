@@ -4,7 +4,7 @@
   import { writeText } from "@tauri-apps/plugin-clipboard-manager";
   import ImpactReport from "$lib/components/ImpactReport.svelte";
   import { ImpactScan } from "$lib/tree/impact.svelte";
-  import { metricHeat, reportGroups, sortMetrics } from "$lib/tempest";
+  import { bestAnoint, metricHeat, reportGroups, sortMetrics } from "$lib/tempest";
   import { engine, graphicsInfo, poolStatus, powerScanParallel, type JewelRadius, type MasteryEffect, type NodeCompare, type NodeOption, type NodeTattoos, type PowerStat, type ItemInfo, type SocketedJewel, type Tooltip, type TreePower, type WeaponSetMode } from "$lib/engine.svelte";
   import { build } from "$lib/state/build.svelte";
   import { moduleScope } from "$lib/state/module-scope.svelte";
@@ -262,8 +262,9 @@
   let showReport = $state(false);
   let reportSort = $state<"point" | "node">("point");
   let reportAnoints = $state(false);
-  let reportMode = $state<"normal" | "add" | "cut" | null>(null);
+  let reportMode = $state<"normal" | "add" | "cut" | "anoint" | null>(null);
   const activeReport = $derived(reportMode === "cut" ? "cut" : build.sidebar?.metrics ? reportMode ?? "cut" : "normal");
+  const anointMode = $derived(activeReport === "anoint");
   let metricKey = $state("iceOnSlam");
   const metricMode = $derived(!!build.sidebar?.metrics && activeReport !== "normal");
   const reportMetric = $derived(sortMetrics.find((m) => m.key === metricKey) ?? sortMetrics[0]);
@@ -291,9 +292,12 @@
   const setCount = $derived(build.info?.points.weaponSetCount ?? 2);
   const wsMode = $derived<WeaponSetMode>(game.isPoe2 && ui.treeWeaponSet <= setCount ? ui.treeWeaponSet : 0);
   const additions = new ImpactScan(() => powerOn && metricMode ? {
-    cut: false, depth: powerDepth, stat: null, weaponSet: wsMode, tempest: true, path: true, rev: build.rev,
+    cut: false, anoint: anointMode, depth: anointMode ? null : powerDepth, stat: null,
+    weaponSet: anointMode ? 0 : wsMode, tempest: true, path: !anointMode, rev: build.rev, generation: build.info?.generation,
   } : null);
-  const treeHeat = $derived(!powerOn ? null : metricMode ? metricHeat(reportMetric, additions.rows) : power);
+  const winner = $derived(anointMode ? bestAnoint(additions.rows, reportMetric) : undefined);
+  const treeHeat = $derived(!powerOn ? null : metricMode
+    ? metricHeat(reportMetric, anointMode ? (winner ? [winner] : []) : additions.rows) : power);
   const scanning = $derived(metricMode ? additions.done < additions.total && !additions.error : powerBusy);
   const progress = $derived(metricMode ? Math.floor(100 * additions.done / (additions.total || 1)) : powerProgress);
   const wsMax = $derived(build.info?.points.weaponSetMax ?? 0);
@@ -3076,12 +3080,14 @@
             {/each}
           </select>
         {/if}
-        <select class="select sm depth" value={powerDepth ?? 0} onchange={(e) => { const v = Number((e.target as HTMLSelectElement).value); powerDepth = v || null; }} title={m.tree_power_depth_title()}>
-          <option value={0}>{m.tree_depth_all()}</option>
-          <option value={5}>≤ 5</option>
-          <option value={10}>≤ 10</option>
-          <option value={15}>≤ 15</option>
-        </select>
+        {#if !anointMode}
+          <select class="select sm depth" value={powerDepth ?? 0} onchange={(e) => { const v = Number((e.target as HTMLSelectElement).value); powerDepth = v || null; }} title={m.tree_power_depth_title()}>
+            <option value={0}>{m.tree_depth_all()}</option>
+            <option value={5}>≤ 5</option>
+            <option value={10}>≤ 10</option>
+            <option value={15}>≤ 15</option>
+          </select>
+        {/if}
         <button class="btn sm" class:on={showReport} aria-pressed={showReport} onclick={() => (showReport = !showReport)}>{m.tree_report()}</button>
         {#if metricMode}
           <span class="dim num small">{additions.error || `${additions.done}/${additions.total}`}</span>
@@ -3177,14 +3183,21 @@
               <button class:on={activeReport === "add"} onclick={() => (reportMode = "add")}>Add</button>
             {/if}
             <button class:on={activeReport === "cut"} onclick={() => (reportMode = "cut")}>Cut</button>
+            {#if build.sidebar?.metrics}
+              <button class:on={anointMode} onclick={() => (reportMode = "anoint")}>Anoint</button>
+            {/if}
             <button class:on={activeReport === "normal"} onclick={() => (reportMode = "normal")}>{build.sidebar?.metrics ? "Standard" : power?.label || "Standard"}</button>
           </div>
         </div>
         {#if activeReport !== "normal"}
-          <ImpactReport metric={metricMode ? reportMetric : null} {additions} cut={activeReport === "cut"} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
+          <ImpactReport metric={metricMode ? reportMetric : null} {additions} {winner} mode={activeReport} depth={powerDepth} weaponSet={wsMode} stat={powerStat}
             jump={jumpTo} preview={(row, points) => {
-              rowPreview = row && build.sidebar?.metrics ? { delta: row.delta, points, cut: activeReport === "cut", name: row.name } : null;
-              setHover(row ? model?.nodes.get(row.id) ?? null : null);
+              rowPreview = row && build.sidebar?.metrics
+                ? anointMode ? { delta: row.delta, name: "Anoint " + row.name }
+                  : { delta: row.delta, points, cut: activeReport === "cut", name: row.name }
+                : null;
+              // A tree tooltip would describe buying the path instead of just the granted notable.
+              setHover(row && !anointMode ? model?.nodes.get(row.id) ?? null : null);
             }} />
         {:else}
         <div class="report-tools">
@@ -3676,6 +3689,8 @@
   }
   .report-head {
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
     justify-content: space-between;
     align-items: baseline;
     padding: 8px 10px 6px;

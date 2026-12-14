@@ -2767,10 +2767,28 @@ function nodeUtil.reportPath(node, cut, mode, depth, granted)
 	if not depth or cost <= depth then return nodes, cost end
 end
 
+-- Match Megalomaniac's variant pool in Data/Uniques/Special/Generated.lua.
+-- Use the original notable for eligibility and the build's version for its effect.
+function nodeUtil.reportAnoint(id, granted)
+	local spec = build.spec
+	local node, raw = spec.nodes[id], spec.tree.nodes[id]
+	if not node or not raw or raw.type ~= "Notable" or not raw.recipe or #raw.recipe == 0
+		or node.alloc or granted[id] or node.isFreeAllocate or node.ascendancyName or node.isCampaignReward
+		or nodeUtil.variantHidden(spec, node) then return end
+	return node
+end
+
 M.report_candidates = function(p)
 	ensureBuild()
 	local ids, costs = array({}), {}
 	local granted = build.calcsTab.mainEnv.grantedPassives or {}
+	if IS_POE2 and p.anoint then
+		for id in pairs(build.spec.tree.nodes) do
+			if nodeUtil.reportAnoint(id, granted) then ids[#ids + 1] = id end
+		end
+		table.sort(ids)
+		return ids
+	end
 	local mode, depth = weaponSetParam(p), tonumber(p.depth)
 	for id, node in pairs(build.spec.nodes) do
 		local _, cost = nodeUtil.reportPath(node, p.cut, mode, depth, granted)
@@ -2788,6 +2806,19 @@ end
 
 M.report_deltas = function(p)
 	ensureBuild()
+	if IS_POE2 and p.anoint then
+		local rows = array({})
+		local granted = build.calcsTab.mainEnv.grantedPassives or {}
+		for _, id in ipairs(p.ids) do
+			local node = nodeUtil.reportAnoint(id, granted)
+			if node then
+				-- One shared notable, no travel, no equipment or anoint replacement.
+				rows[#rows + 1] = { id = id, name = build.spec.tree.nodes[id].dn, cost = 0, set = 0,
+					delta = __tempest.delta(build, node, 0) }
+			end
+		end
+		return rows
+	end
 	local mode, rows = weaponSetParam(p), array({})
 	local tab, stat = build.calcsTab, findPowerStat(p.stat)
 	local granted, depth = tab.mainEnv.grantedPassives or {}, tonumber(p.depth)
